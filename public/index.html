@@ -16,6 +16,7 @@
 <main id="home" class="screen">
   <h1>Word Match</h1>
   <p>Tap a word, then its picture. Or drag a line between them.</p>
+  <p id="record" hidden></p>
   <button id="continue" class="big" hidden></button>
   <button id="new" class="big">Play</button>
   <p id="offline" class="small" role="status"></p>
@@ -25,8 +26,9 @@
 <main id="play" class="screen" hidden>
   <header>
     <button id="quit" aria-label="Go to the home screen">Home</button>
-    <div id="title"></div>
     <div id="health" role="img"></div>
+    <div id="count" aria-hidden="true"></div>
+    <div id="title"></div>
   </header>
   <p id="message" role="status"></p>
   <div id="board">

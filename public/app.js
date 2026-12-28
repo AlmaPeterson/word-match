@@ -1,15 +1,22 @@
 import { flags } from './flags.js';
 import { levels, lookalikes } from './words.js';
-import { answer, dealLevel, newGame, restore, rules, shuffle } from './game.js';
+import {
+  answer, dealLevel, newGame, packPlace, restore, restoreBest, rules, shuffle, unpackPlace,
+} from './game.js';
 
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = 'word-match-v1';
+const PLACE_KEY = 'word-match-place';
+const BEST_KEY = 'word-match-best';
 
 let state = newGame();
 let rounds = [];
 let round = 0;
 let selected = null; // { side, item, tile }
 let pairs = []; // connected tiles in this round
+let done = []; // words matched in this round
+let best = rules.startHealth; // most hearts ever reached on this iPad
+let beatBest = false; // did this game set the record?
 let timer = null;
 let drag = null; // { choice, id, x, y, moved, target }
 let ignoreClicksUntil = 0;
@@ -18,11 +25,37 @@ const choices = new WeakMap(); // tile -> choice
 // ---- saving ----
 function save() {
   if (!flags.saveProgress) return;
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch { /* play on without saving */ }
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...state, beatBest }));
+    localStorage.setItem(PLACE_KEY, packPlace(rounds, round, done));
+  } catch { /* play on without saving */ }
 }
 function load() {
   if (!flags.saveProgress) return null;
   try { return restore(localStorage.getItem(SAVE_KEY), levels.length); } catch { return null; }
+}
+
+function loadPlace() {
+  if (!flags.saveProgress) return null;
+  try { return unpackPlace(localStorage.getItem(PLACE_KEY), levels[state.level].items); } catch { return null; }
+}
+function loadBeatBest() {
+  try { return JSON.parse(localStorage.getItem(SAVE_KEY)).beatBest === true; } catch { return false; }
+}
+function loadBest() {
+  try { best = restoreBest(localStorage.getItem(BEST_KEY), levels.length); } catch { /* keep the one in memory */ }
+}
+function checkBest() {
+  if (state.peak <= best) return false;
+  const first = !beatBest;
+  best = state.peak;
+  beatBest = true;
+  try { localStorage.setItem(BEST_KEY, String(best)); } catch { /* play on without saving */ }
+  return first;
+}
+function heartReport(peak) {
+  if (!flags.heartRecord) return '';
+  return beatBest ? `New record: ${peak} hearts!` : `Your most hearts: ${peak}. Record: ${best}.`;
 }
 
 // ---- screens ----
@@ -30,17 +63,27 @@ function showHome() {
   clearTimeout(timer);
   endDrag();
   const saved = load();
-  const started = saved && (saved.level > 0 || saved.health !== rules.startHealth || saved.streak > 0);
+  const started = saved && (saved.level > 0 || saved.health !== rules.startHealth || saved.streak > 0 || saved.peak > rules.startHealth || hasMatches());
   $('continue').hidden = !started;
   $('continue').textContent = started ? `Keep going: Level ${saved.level + 1}` : '';
   $('new').textContent = started ? 'Start over' : 'Play';
+  $('record').hidden = !flags.heartRecord || best <= rules.startHealth;
+  $('record').textContent = `Most hearts: ${best}`;
   $('home').hidden = false;
   $('play').hidden = true;
 }
 
-function startLevel() {
-  rounds = dealLevel(levels[state.level].items, lookalikes);
-  round = 0;
+function hasMatches() {
+  try {
+    const place = JSON.parse(localStorage.getItem(PLACE_KEY));
+    return place.round > 0 || place.done.length > 0;
+  } catch { return false; }
+}
+
+function startLevel(place = null) {
+  rounds = place ? place.rounds : dealLevel(levels[state.level].items, lookalikes);
+  round = place ? place.round : 0;
+  done = place ? place.done : [];
   $('home').hidden = true;
   $('play').hidden = false;
   save();
@@ -70,7 +113,21 @@ function startRound() {
     }
     tile.append(pic);
   });
+  for (const word of done) {
+    const find = (side) => [...$(side).children].find((tile) => choices.get(tile).item.word === word);
+    finishPair(find('words'), find('pictures'));
+  }
   drawLines();
+  if (done.length === rules.pairsPerRound) timer = setTimeout(finishRound, 600);
+}
+
+function finishPair(word, picture) {
+  for (const tile of [word, picture]) {
+    tile.classList.remove('wrong');
+    tile.classList.add('done');
+    tile.setAttribute('aria-disabled', 'true');
+  }
+  pairs.push([word, picture]);
 }
 
 function fill(side, items, decorate) {
@@ -115,14 +172,23 @@ function tap(choice) {
 
 function connect(a, b) {
   const correct = a.item === b.item;
+  const { peak } = state;
   const result = answer(state, correct);
   state = result.state;
-  save();
+  if (correct) done.push(a.item.word);
+  const newRecord = checkBest();
 
   if (result.event === 'gameover') {
     drawHealth(0);
-    return showOverlay('Out of hearts', 'Good try! Every try helps you learn. Let’s go again from Level 1.', 'Try again', startLevel);
+    const report = heartReport(peak);
+    beatBest = false;
+    rounds = dealLevel(levels[0].items, lookalikes);
+    round = 0;
+    done = [];
+    save();
+    return showOverlay('Out of hearts', `${report} Every try helps you learn. Let’s go again from Level 1.`, 'Try again', () => startLevel(loadPlace()));
   }
+  save();
   drawHealth();
   if (!correct) {
     say('Not quite. Try again!');
@@ -132,29 +198,38 @@ function connect(a, b) {
     }
     return;
   }
-  for (const { tile } of [a, b]) {
-    tile.classList.remove('wrong');
-    tile.classList.add('done');
-    tile.setAttribute('aria-disabled', 'true');
-  }
-  pairs.push(a.side === 'words' ? [a.tile, b.tile] : [b.tile, a.tile]);
+  if (a.side === 'words') finishPair(a.tile, b.tile);
+  else finishPair(b.tile, a.tile);
   drawLines();
-  say(result.event === 'heart' ? `Yes, ${a.item.word}! You earned a heart!` : `Yes, ${a.item.word}!`);
+  if (newRecord && flags.heartRecord) say(`Yes, ${a.item.word}! New record: ${best} hearts!`);
+  else say(result.event === 'heart' ? `Yes, ${a.item.word}! You earned a heart!` : `Yes, ${a.item.word}!`);
   if (pairs.length === rules.pairsPerRound) timer = setTimeout(finishRound, 1200);
 }
 
 function finishRound() {
-  round += 1;
-  if (round < rounds.length) return startRound();
+  if (round + 1 < rounds.length) {
+    round += 1;
+    done = [];
+    save();
+    return startRound();
+  }
   const finished = state.level + 1;
   if (finished < levels.length) {
     state = { ...state, level: finished };
+    rounds = dealLevel(levels[finished].items, lookalikes);
+    round = 0;
+    done = [];
     save();
-    return showOverlay(`Level ${finished} done!`, `Next: ${levels[finished].name}`, 'Next level', startLevel);
+    return showOverlay(`Level ${finished} done!`, `Next: ${levels[finished].name}`, 'Next level', () => startLevel(loadPlace()));
   }
+  const report = heartReport(state.peak);
   state = newGame();
+  beatBest = false;
+  rounds = dealLevel(levels[0].items, lookalikes);
+  round = 0;
+  done = [];
   save();
-  showOverlay('You did it!', 'You finished every level!', 'Play again', startLevel);
+  showOverlay('You did it!', `You finished every level! ${report}`, 'Play again', () => startLevel(loadPlace()));
 }
 
 // ---- dragging ----
@@ -213,9 +288,10 @@ function choiceAt(x, y) {
 function say(text) { $('message').textContent = text; }
 
 function drawHealth(health = state.health) {
-  const heart = (full) => `<svg viewBox="0 0 24 24" class="${full ? 'full' : ''}"><path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 13z"/></svg>`;
-  $('health').innerHTML = Array.from({ length: rules.maxHealth }, (_, i) => heart(i < health)).join('');
-  $('health').setAttribute('aria-label', `${health} of ${rules.maxHealth} hearts`);
+  const heart = `<svg viewBox="0 0 24 24"><path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 13z"/></svg>`;
+  $('health').innerHTML = heart.repeat(health);
+  $('health').setAttribute('aria-label', `${health} hearts`);
+  $('count').textContent = health;
 }
 
 function drawLines(finger) {
@@ -244,13 +320,18 @@ function showOverlay(title, text, button, next) {
 }
 
 // ---- start ----
-$('new').addEventListener('click', () => { state = newGame(); startLevel(); });
-$('continue').addEventListener('click', () => { state = load() || newGame(); startLevel(); });
+$('new').addEventListener('click', () => { state = newGame(); beatBest = false; startLevel(); });
+$('continue').addEventListener('click', () => {
+  state = load() || newGame();
+  beatBest = flags.saveProgress && loadBeatBest();
+  startLevel(loadPlace());
+});
 $('quit').addEventListener('click', showHome);
 window.addEventListener('resize', () => drawLines());
 window.addEventListener('pointermove', moveDrag);
 window.addEventListener('pointerup', dropDrag);
 window.addEventListener('pointercancel', (event) => { if (drag?.id === event.pointerId) endDrag(); });
+loadBest();
 showHome();
 
 if ('serviceWorker' in navigator) {

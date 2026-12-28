@@ -1,13 +1,19 @@
 // Game rules only: no screen code here, so everything can be tested.
 export const rules = {
   startHealth: 5,
-  maxHealth: 8,
   streakForHeart: 3,
   pairsPerRound: 5,
   roundsPerLevel: 2,
 };
 
-export const newGame = () => ({ level: 0, health: rules.startHealth, streak: 0 });
+// peak is the most hearts reached so far in this game.
+export const newGame = () => ({
+  level: 0, health: rules.startHealth, streak: 0, peak: rules.startHealth,
+});
+
+// The most hearts a perfect game can reach.
+export const mostPossible = (levelCount) => rules.startHealth +
+  Math.floor((levelCount * rules.roundsPerLevel * rules.pairsPerRound) / rules.streakForHeart);
 
 // Returns the next state and what happened, so the screen can give feedback.
 export function answer(state, correct) {
@@ -18,10 +24,10 @@ export function answer(state, correct) {
   }
   const streak = state.streak + 1;
   if (streak < rules.streakForHeart) return { state: { ...state, streak }, event: 'right' };
-  const health = Math.min(rules.maxHealth, state.health + 1);
+  const health = state.health + 1;
   return {
-    state: { ...state, health, streak: 0 },
-    event: health > state.health ? 'heart' : 'right',
+    state: { ...state, health, streak: 0, peak: Math.max(state.peak, health) },
+    event: 'heart',
   };
 }
 
@@ -61,9 +67,38 @@ export function restore(text, levelCount) {
     const s = JSON.parse(text);
     const whole = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
     if (
-      s && whole(s.level, 0, levelCount - 1) && whole(s.health, 1, rules.maxHealth) &&
+      s && whole(s.level, 0, levelCount - 1) && whole(s.health, 1, mostPossible(levelCount)) &&
       whole(s.streak, 0, rules.streakForHeart - 1)
-    ) return { level: s.level, health: s.health, streak: s.streak };
+    ) {
+      const peak = whole(s.peak, s.health, mostPossible(levelCount)) ? s.peak : Math.max(s.health, rules.startHealth);
+      return { level: s.level, health: s.health, streak: s.streak, peak };
+    }
   } catch { /* fall through */ }
   return null;
+}
+
+// The exact place in a level, so leaving and coming back cannot earn hearts twice.
+// done holds the words already matched in the current round.
+export const packPlace = (rounds, round, done) => JSON.stringify({
+  rounds: rounds.map((r) => r.map((item) => item.word)), round, done,
+});
+
+export function unpackPlace(text, items) {
+  try {
+    const { rounds, round, done } = JSON.parse(text);
+    const found = rounds.map((r) => r.map((word) => items.find((item) => item.word === word)));
+    const words = rounds.flat();
+    if (
+      found.length === rules.roundsPerLevel && found.every((r) => r.length === rules.pairsPerRound) &&
+      found.flat().every(Boolean) && new Set(words).size === words.length &&
+      Number.isInteger(round) && round >= 0 && round < found.length &&
+      Array.isArray(done) && done.every((word) => rounds[round].includes(word))
+    ) return { rounds: found, round, done: [...new Set(done)] };
+  } catch { /* fall through */ }
+  return null;
+}
+
+export function restoreBest(text, levelCount) {
+  const n = Number(text);
+  return Number.isInteger(n) && n >= rules.startHealth && n <= mostPossible(levelCount) ? n : rules.startHealth;
 }

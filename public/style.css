@@ -25,12 +25,14 @@ button:focus-visible { outline: 5px solid #17324d; outline-offset: 3px; }
 #home p { margin: 0; }
 .small { font-size: 18px; }
 
-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 22px; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; font-size: 22px; }
 #quit { padding: 8px 20px; }
-#title { text-align: center; }
-#health { display: flex; }
-#health svg { width: 32px; height: 32px; fill: none; stroke: #b3202c; stroke-width: 2; }
-#health svg.full { fill: #e0303e; }
+#title { width: 100%; text-align: center; }
+/* One row of hearts across the screen. They shrink as more are earned, so all 31 fit. */
+#health { flex: 1; min-width: 0; height: 36px; display: flex; align-items: center; }
+#health svg { flex: 0 1 36px; min-width: 0; height: 100%; fill: #e0303e; stroke: #b3202c; stroke-width: 2; }
+#count { font-size: 30px; font-weight: bold; min-width: 1.3em; text-align: right; }
+#record { font-weight: bold; }
 #message { min-height: 40px; margin: 8px 0; text-align: center; font-size: 28px; }
 
 #board { position: relative; flex: 1; min-height: 0; display: flex; justify-content: space-between;
@@ -59,10 +61,12 @@ header { display: flex; align-items: center; justify-content: space-between; gap
 /* Phones held upright: title gets its own line, everything shrinks to fit. */
 @media (max-width: 600px) {
   .screen { padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); padding-top: max(10px, env(safe-area-inset-top)); }
-  header { flex-wrap: wrap; gap: 4px 8px; font-size: 18px; }
-  #title { order: 3; width: 100%; }
+  header { gap: 4px 8px; font-size: 18px; }
   #quit { padding: 6px 12px; min-height: 44px; }
-  #health svg { width: 24px; height: 24px; }
+  /* Two rows of 16 */
+  #health { flex-wrap: wrap; align-content: center; height: 44px; }
+  #health svg { flex: 0 0 6.25%; max-width: 22px; height: auto; max-height: 22px; }
+  #count { font-size: 24px; }
   #message { font-size: 20px; min-height: 28px; margin: 4px 0; }
   .column { width: 38%; gap: 8px; }
   .tile { font-size: clamp(16px, 5.2vw, 28px); border-width: 3px; border-radius: 14px; }
@@ -78,9 +82,13 @@ header { display: flex; align-items: center; justify-content: space-between; gap
 /* Phones held sideways: very little height. */
 @media (max-height: 500px) {
   .screen { padding-top: max(4px, env(safe-area-inset-top)); padding-bottom: max(6px, env(safe-area-inset-bottom)); }
-  header { font-size: 17px; }
+  header { flex-wrap: nowrap; font-size: 17px; }
+  #title { order: -1; width: auto; }
+  #quit { order: -2; }
   #quit { padding: 2px 14px; min-height: 44px; border-width: 3px; }
-  #health svg { width: 24px; height: 24px; }
+  #health { height: 24px; justify-content: flex-end; }
+  #health svg { flex-basis: 24px; }
+  #count { font-size: 22px; }
   #message { font-size: 17px; line-height: 22px; min-height: 22px; margin: 0 0 2px; }
   .column { gap: 5px; }
   .tile { font-size: 22px; line-height: 1; padding: 2px; border-width: 3px; border-radius: 12px; }

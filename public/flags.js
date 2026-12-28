@@ -3,5 +3,6 @@ export const flags = {
   colorsLevel: true,
   specialSounds: true,
   dragToConnect: true,
+  heartRecord: true,
   saveProgress: true,
 };
