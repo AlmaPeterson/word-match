@@ -178,7 +178,7 @@ function connect(a, b) {
   state = result.state;
   if (correct) done.push(a.item.word);
   const newRecord = checkBest();
-  playSound(correct ? 'right' : 'wrong');
+  playSound(result.event === 'heart' ? 'heart' : correct ? 'right' : 'wrong');
 
   if (result.event === 'gameover') {
     drawHealth(0);

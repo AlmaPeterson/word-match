@@ -4,6 +4,8 @@ import { flags } from './flags.js';
 // Each note: pitch (Hz), start and length (seconds).
 const tunes = {
   right: { wave: 'triangle', volume: 0.35, notes: [[659, 0, 0.14], [988, 0.11, 0.3]] },
+  // Plays instead of "right" when a heart is earned.
+  heart: { wave: 'triangle', volume: 0.3, notes: [[659, 0, 0.14], [784, 0.09, 0.14], [988, 0.18, 0.14], [1319, 0.27, 0.5]] },
   // Low and soft: it should say "try again", not scold.
   wrong: { wave: 'triangle', volume: 0.4, notes: [[294, 0, 0.18], [220, 0.16, 0.32]] },
 };
