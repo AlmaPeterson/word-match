@@ -26,6 +26,13 @@ export function nextLevel(state, levelCount) {
     lap: state.lap + (last ? 1 : 0),
   };
 }
+// A medal for each third of the levels. finished counts levels done in this lap.
+export function medalFor(finished, levelCount) {
+  if (finished === levelCount) return 'gold';
+  if (finished === Math.round(levelCount / 3)) return 'bronze';
+  if (finished === Math.round((levelCount * 2) / 3)) return 'silver';
+  return null;
+}
 export const levelNumber = (state, levelCount) => state.lap * levelCount + state.level + 1;
 
 // The count toward a heart starts fresh each round.

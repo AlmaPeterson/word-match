@@ -132,6 +132,9 @@ PK = '#f58a1f'
 M['pumpkin'] = p('M46 28Q44 14 54 6L62 10Q55 18 56 28Z', '#55a63a') + e(24, 60, 18, 28, PK) + e(76, 60, 18, 28, PK) + e(36, 60, 18, 32, PK) + e(64, 60, 18, 32, PK) + e(50, 60, 16, 34, '#fb9a3c')
 M['truck'] = p('M4 24H62V72H4Z', '#5ba7dd') + p('M62 38H80L95 54V72H62Z', '#e0453a') + p('M68 44H78L86 54H68Z', '#d8f1fb') + ln('M4 62H62', 2.5) + p('M90 60h5v6h-5z', '#fbd434') + ''.join(c(x, 74, 10, '#434957') + c(x, 74, 4, '#d5dae2') for x in (20, 44, 78))
 
+for medal, rim, face in (('bronze', '#a8622a', '#d98f4e'), ('silver', '#9aa3ad', '#dde2e8'), ('gold', '#e0a21b', '#fbd434')):
+    M[f'medal-{medal}'] = p('M20 2H42L58 40L42 48Z', '#d9402f') + p('M80 2H58L42 40L58 48Z', '#3a7fd0') + c(50, 66, 31, rim) + c(50, 66, 23, face) + star(50, 67, 15, '#fff')
+
 def apples(n):
     cols = min(n, 5)
     out = ''

@@ -3,7 +3,7 @@ import { playSound, startConfetti, stopConfetti } from './feedback.js';
 import { startOffline } from './offline.js';
 import { levels, lookalikes } from './words.js';
 import {
-  answer, dealLevel, findLevel, levelNumber, newGame, nextLevel, nextRound, packPlace, restore, restoreBest, rules, shuffle, unpackPlace,
+  answer, dealLevel, findLevel, levelNumber, medalFor, newGame, nextLevel, nextRound, packPlace, restore, restoreBest, rules, shuffle, unpackPlace,
 } from './game.js';
 
 const $ = (id) => document.getElementById(id);
@@ -97,11 +97,22 @@ function startLevel(place = null) {
   startRound();
 }
 
+// Medals won in this game: gold for each time through, then bronze and silver on the way to the next.
+function medalsWon() {
+  if (!flags.medals) return '';
+  let won = state.lap ? `🥇${state.lap > 1 ? state.lap : ''}` : '';
+  for (let n = 1; n <= state.level; n++) {
+    const medal = medalFor(n, levels.length);
+    if (medal) won += { bronze: '🥉', silver: '🥈' }[medal];
+  }
+  return won && `${won} `;
+}
+
 function startRound() {
   endDrag();
   selected = null;
   pairs = [];
-  $('title').textContent = `${state.lap ? `🏆${state.lap > 1 ? state.lap : ''} ` : ''}Level ${levelNumber(state, levels.length)}: ${levels[state.level].name}`;
+  $('title').textContent = `${medalsWon()}Level ${levelNumber(state, levels.length)}: ${levels[state.level].name}`;
   say(levels[state.level].hint || 'Tap or drag a word to its picture');
   fill('words', rounds[round], (tile, item) => { tile.textContent = item.label || item.word; });
   fill('pictures', rounds[round], (tile, item) => {
@@ -226,6 +237,8 @@ function finishRound() {
   playSound('tada');
   const finished = levelNumber(state, levels.length);
   const wonAll = state.level + 1 === levels.length;
+  const medal = flags.medals && medalFor(state.level + 1, levels.length);
+  const picture = medal ? `medal-${medal}` : '';
   state = nextLevel(state, levels.length);
   rounds = dealLevel(levels[state.level].items, lookalikes);
   round = 0;
@@ -234,9 +247,11 @@ function finishRound() {
   const play = () => startLevel(loadPlace());
   if (wonAll) {
     const hearts = `${state.health} ${state.health === 1 ? 'heart' : 'hearts'}`;
-    return showOverlay('You won a trophy!', `You finished all ${levels.length} levels with ${hearts}! Keep your hearts and see how many more you can get.`, `Go to Level ${finished + 1}`, play, 'trophy');
+    return showOverlay(medal ? 'You won the gold medal!' : 'You did it!', `You finished all ${levels.length} levels with ${hearts}! Keep your hearts and see how many more you can get.`, `Go to Level ${finished + 1}`, play, picture);
   }
-  showOverlay(`Level ${finished} done!`, `Next: ${levels[state.level].name}`, 'Next level', play);
+  const next = `Next: ${levels[state.level].name}`;
+  if (medal) return showOverlay(`You won the ${medal} medal!`, `Level ${finished} done! ${next}`, 'Next level', play, picture);
+  showOverlay(`Level ${finished} done!`, next, 'Next level', play);
 }
 
 // ---- dragging ----

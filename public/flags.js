@@ -17,6 +17,7 @@ export const flags = {
   specialSounds: true,
   dragToConnect: true,
   heartRecord: true,
+  medals: true,
   sounds: true,
   confetti: true,
   saveProgress: true,

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import {
-  answer, clash, dealLevel, findLevel, levelNumber, newGame, nextLevel, nextRound, packPlace, restore, restoreBest, rules, unpackPlace,
+  answer, clash, dealLevel, findLevel, levelNumber, medalFor, newGame, nextLevel, nextRound, packPlace, restore, restoreBest, rules, unpackPlace,
 } from '../public/game.js';
 import { levels, lookalikes } from '../public/words.js';
 import { render, target } from '../scripts/make-precache.js';
@@ -133,5 +133,14 @@ test('all four seasons are in every Seasons game', () => {
   for (let i = 0; i < 300; i++) {
     const words = dealLevel(items, lookalikes).flat().map((x) => x.word);
     for (const season of ['spring', 'summer', 'fall', 'winter']) assert.ok(words.includes(season));
+  }
+});
+
+test('medals come after levels 7, 14 and 21', () => {
+  const won = Array.from({ length: 21 }, (_, i) => [i + 1, medalFor(i + 1, 21)]).filter(([, m]) => m);
+  assert.deepEqual(won, [[7, 'bronze'], [14, 'silver'], [21, 'gold']]);
+  for (const medal of ['bronze', 'silver', 'gold']) {
+    assert.ok(existsSync(new URL(`../public/art/medal-${medal}.svg`, import.meta.url)));
+    assert.equal(levels.filter((_, i) => medalFor(i + 1, levels.length) === medal).length, 1);
   }
 });
