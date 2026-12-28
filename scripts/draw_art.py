@@ -1,4 +1,4 @@
-"""Draws the animal pictures. Run: python3 scripts/draw-animals.py (then npm run build)."""
+"""Draws our own pictures. Run: python3 scripts/draw_art.py (then npm run build)."""
 import math
 from pathlib import Path
 
@@ -68,5 +68,68 @@ A['butterfly'] = ln('M50 26Q46 12 36 8M50 26Q54 12 64 8', 3) + mirror(p('M48 46Q
 T = '#7cc04f'
 A['turtle'] = p('M16 70L2 76L16 80Z', T) + e(28, 80, 9, 9, T) + e(64, 80, 9, 9, T) + p('M70 68Q78 40 90 42Q100 46 96 58Q90 64 84 76Z', T) + p('M12 72Q14 26 46 26Q78 28 80 72Z', '#8a6a35') + p('M36 40H56L62 54L46 64L30 54Z', '#b8934f') + ln('M36 40L30 29M56 40L62 30M62 54L78 58M30 54L14 58M46 64V72', 2.5) + p('M8 70H84Q86 78 78 78H14Q6 78 8 70Z', '#b8934f') + eye(90, 50, 3.5) + ln('M88 58Q92 59 95 56', 2.5)
 
-for name, body in A.items():
-    (OUT / f'animal-{name}.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 104 104">{body}</svg>\n')
+
+# ---- superheroes: our own simple cartoons, not copied from any picture ----
+SK, BL = '#f3c9a0', '#25262c'
+H = {}
+def shoulders(f): return p('M8 98Q10 76 38 73H62Q90 76 92 98Z', f)
+def star(x, y, r, f, outline=True):
+    pts = ' '.join(f'{x + (r if i % 2 == 0 else r * .42) * math.sin(math.pi * i / 5):.1f},{y - (r if i % 2 == 0 else r * .42) * math.cos(math.pi * i / 5):.1f}' for i in range(10))
+    return f'<polygon points="{pts}" fill="{f}" {S if outline else ""}/>'
+def grin(y, w=7): return ln(f'M{50 - w} {y}Q50 {y + 5} {50 + w} {y}', 2.5)
+MASK = 'M23 40Q38 33 50 40Q62 33 77 40Q76 55 61 54Q54 54 50 48Q46 54 39 54Q24 55 23 40Z'
+RED, GOLD = '#d32f2f', '#f6c337'
+H['iron-man'] = mirror(c(24, 50, 7, '#a61f1f')) + p('M25 30Q28 7 50 7Q72 7 75 30L77 62Q71 91 50 93Q29 91 23 62Z', RED) + p('M34 36Q42 32 44 21H56Q58 32 66 36L69 62L61 84H39L31 62Z', GOLD) + mirror(p('M35 50L47 53V59H37Z', '#d8fbff')) + ln('M42 74H58M39 84L42 74M61 84L58 74', 2.5)
+W = e(50, 50, 34, 43, RED)
+H['spider-man'] = W + clip(W, ln(''.join(f'M50 54L{50 + 70 * math.cos(a * math.pi / 6):.0f} {54 + 70 * math.sin(a * math.pi / 6):.0f}' for a in range(12)) + ''.join('M' + 'L'.join(f'{50 + r * math.cos(a * math.pi / 6):.0f} {54 + r * math.sin(a * math.pi / 6):.0f}' for a in range(13)) for r in (10, 21, 32, 43)), 1.6)) + e(50, 50, 34, 43, 'none') + mirror(ln('M46 57Q41 36 20 36Q19 57 36 64Q46 65 46 57Z', 7) + p('M46 57Q41 36 20 36Q19 57 36 64Q46 65 46 57Z', '#fff'))
+H['batman'] = p('M23 50L19 4L36 20Q50 14 64 20L81 4L77 50L78 72Q70 92 50 95Q30 92 22 72Z', '#434957') + p('M31 66Q40 60 45 63L50 56L55 63Q60 60 69 66Q68 89 50 91Q32 89 31 66Z', SK) + mirror(p('M29 45L46 52Q40 59 32 55Z', '#fff')) + ln('M42 79H58', 3)
+H['superman'] = p('M2 98Q4 68 34 68H66Q96 68 98 98Z', RED) + p('M18 98Q22 76 40 73H60Q78 76 82 98Z', '#2f6fd0') + e(50, 43, 22, 28, SK) + p('M27 44Q18 8 50 8Q82 8 73 44Q72 30 62 25Q46 31 36 25Q28 32 27 44Z', BL) + ln('M52 26Q43 34 51 37Q57 36 53 31', 3) + eyes(45, 9, 3.5) + grin(57) + p('M37 78H63L68 84L50 99L32 84Z', GOLD) + ln('M56 82Q47 79 46 84Q54 86 54 89Q50 93 45 90', 3, RED)
+GR = '#5fb346'
+H['hulk'] = shoulders(GR) + p('M23 26Q50 10 77 26L79 58Q76 86 50 88Q24 86 21 58Z', GR) + p('M21 40Q14 7 50 5Q86 7 79 40L70 26L62 35L54 25L46 35L38 26L30 36Z', BL) + ln('M29 43L46 49M71 43L54 49', 5) + eyes(54, 12, 4) + ln('M46 62Q50 65 54 62', 2.5) + p('M35 70Q50 66 65 70V79Q50 83 35 79Z', '#fff') + ln('M43 69V81M50 68V81M57 69V81', 2)
+CB = '#2f62b5'
+H['captain-america'] = shoulders(CB) + e(50, 38, 24, 31, SK) + p('M25 48Q18 5 50 5Q82 5 75 48Q70 53 62 51L50 47L38 51Q30 53 25 48Z', CB) + ln('M43 27L50 11L57 27M46 21H54', 4, '#fff') + mirror(e(39, 41, 7, 5, '#fff') + dot(40, 41, 3)) + grin(57, 6) + c(50, 81, 18, RED) + c(50, 81, 13, '#fff') + c(50, 81, 9, CB) + star(50, 81.5, 7, '#fff', False)
+H['thor'] = p('M22 40Q22 14 50 14Q78 14 78 40L84 86H16Z', '#f3cf57') + shoulders('#5d6b7e') + e(50, 47, 21, 27, SK) + p('M29 52Q36 64 50 58Q64 64 71 52Q72 80 50 83Q28 80 29 52Z', '#d9a62e') + ln('M44 66Q50 70 56 66', 3) + p('M27 38Q26 8 50 8Q74 8 73 38Q50 27 27 38Z', '#c3cad3') + mirror(p('M28 34Q8 30 5 2Q18 14 31 18Z', '#fff')) + eyes(45, 9, 3.5) + p('M79 70h7v28h-7z', '#8a5a2b') + p('M67 54h31v19H67z', '#9aa3ad')
+H['wonder-woman'] = p('M14 94Q12 8 50 7Q88 8 86 94Q68 86 50 86Q32 86 14 94Z', BL) + p('M22 98Q24 80 42 76H58Q76 80 78 98Z', SK) + p('M30 98L33 84Q42 91 50 85Q58 91 67 84L70 98Z', RED) + ln('M34 86Q42 92 50 86Q58 92 66 86', 3.5, GOLD) + e(50, 47, 22, 29, SK) + p('M28 44Q28 16 50 16Q72 16 72 44Q64 26 50 26Q36 26 28 44Z', BL) + p('M28 34Q50 24 72 34L71 41Q58 37 50 46Q42 37 29 41Z', GOLD) + star(50, 35.5, 5, RED, False) + eyes(52, 9, 3.5) + mirror(ln('M37 50L33 47', 2)) + p('M44 64Q50 61 56 64Q50 69 44 64Z', '#d9363e')
+BOLT = 'M52 84L45 93H50L48 99L56 90H51Z'
+H['flash'] = shoulders(RED) + p('M24 48Q18 6 50 6Q82 6 76 48Q76 84 50 86Q24 84 24 48Z', RED) + p('M33 58Q42 62 46 53L50 57L54 53Q58 62 67 58Q66 80 50 82Q34 80 33 58Z', SK) + mirror(e(38, 43, 8, 5.5, '#fff') + dot(39, 43, 3) + p('M28 50L10 42L15 38L2 20L25 33L20 37L31 43Z', GOLD)) + grin(70) + c(50, 91, 9, '#fff') + flat(p(BOLT, '#e8a800'))
+H['black-panther'] = p('M8 98Q10 80 38 77H62Q90 80 92 98Z', '#33353f') + p('M24 40L21 8L38 18Q50 14 62 18L79 8L76 40Q82 68 50 90Q18 68 24 40Z', '#33353f') + mirror(p('M29 42L46 51Q38 57 31 51Z', '#fff') + ln('M44 22L47 40M32 26L41 40M30 60L44 64M34 68L45 69', 2.5, '#b9bfca')) + p('M45 61h10l-5 6z', '#b9bfca') + ''.join(p(f'M{x} {y}h9l-4.5 9z', '#d5dae2') for x, y in ((22, 83), (34, 86), (46, 87), (58, 86), (70, 83)))
+H['robin'] = p('M4 98Q6 72 36 70H64Q94 72 96 98Z', GOLD) + p('M24 98L34 74H66L76 98Z', RED) + e(50, 45, 23, 29, SK) + p('M26 42Q14 16 32 12L36 5L46 9L56 3L62 10L74 10Q86 20 74 42Q72 30 64 25L56 31L50 24L42 31L36 25Q28 32 26 42Z', BL) + p(MASK, BL) + mirror(p('M33 43Q40 41 45 46Q38 51 33 43Z', '#fff')) + grin(61) + c(60, 88, 7, BL) + ln('M58 92V84.500H61Q63 86 61 88H58M60 88L63 92', 1.8, GOLD)
+LG = '#2fa84f'
+H['green-lantern'] = shoulders(BL) + p('M30 98L36 74H64L70 98Z', LG) + e(50, 45, 23, 29, SK) + p('M26 42Q18 8 50 8Q82 8 74 42Q72 28 64 24Q50 22 38 26Q28 30 26 42Z', '#7a4a1c') + p(MASK, LG) + mirror(p('M33 43Q40 41 45 46Q38 51 33 43Z', '#fff')) + grin(61) + c(50, 88, 9, '#fff') + ln('M44 82.500H56M44 93.500H56', 2.5, LG) + f'<circle cx="50" cy="88" r="3.6" fill="none" stroke="{LG}" stroke-width="2.5"/>'
+
+# ---- Bible stories, opposites and counting ----
+M = {}
+def small(name, x, y, k): return f'<g transform="translate({x} {y}) scale({k})">{A[name]}</g>'
+M['ark'] = small('giraffe', 2, 14, .5) + small('elephant', 58, 26, .4) + p('M36 40h28v26H36z', '#e3b272') + p('M30 42L50 24L70 42Z', '#a4442f') + p('M45 50h10v10h-10z', '#7a4a1c') + p('M3 60H97Q92 90 72 90H28Q8 90 3 60Z', '#a86a32') + ln('M8 70H92M14 80H86', 2) + tube('M4 92Q12 84 20 92T36 92T52 92T68 92T84 92T96 90', 4, '#5ba7dd')
+M['manger'] = star(50, 14, 12, GOLD) + ln('M24 62L14 96M76 62L86 96M22 96L34 78M78 96L66 78', 6, '#7a4a1c') + ''.join(ln(f'M{x} 58L{x + d} 42', 3.5, '#e5b93c') for x, d in ((18, -6), (26, -2), (36, -4), (62, 4), (72, 2), (82, 6))) + p('M34 58Q36 42 56 42Q78 44 80 58Z', '#fff') + ln('M54 43L50 57M66 45L62 57', 2) + c(34, 48, 11, SK) + ln('M29 48Q31 50 33 48M37 48Q39 50 41 48M32 53Q35 55 38 53', 2) + p('M10 57H90L80 82H20Z', '#a86a32') + ln('M16 70H84', 2)
+COAT = p('M36 10Q50 20 64 10L96 42L82 58L74 50V94H26V50L18 58L4 42Z', '#fff')
+M['coat'] = COAT + clip(COAT, ''.join(f'<rect x="{i * 10}" y="0" width="10" height="100" fill="{f}"/>' for i, f in enumerate(['#e0453a', '#f58a1f', '#fbd434', '#55a63a', '#3a8fd6', '#a764c9', '#e0453a', '#f58a1f', '#fbd434', '#55a63a'])) + ln('M26 72H74', 5, '#7a4a1c')) + COAT.replace('#fff', 'none') + ln('M50 17V94', 2.5)
+def scene(sky, hill, inside): 
+    r = p('M8 10h84v80H8z', sky)
+    return r + clip(r, inside + f'<ellipse cx="50" cy="98" rx="62" ry="28" fill="{hill}"/>') + p('M8 10h84v80H8z', 'none')
+M['day'] = scene('#a9defa', '#6cc04a', ''.join(ln(f'M{50 + 20 * math.cos(a * math.pi / 5):.0f} {40 + 20 * math.sin(a * math.pi / 5):.0f}L{50 + 27 * math.cos(a * math.pi / 5):.0f} {40 + 27 * math.sin(a * math.pi / 5):.0f}', 4, '#f2a91d') for a in range(10)) + c(50, 40, 15, '#fbd434'))
+M['night'] = scene('#25346b', '#1f5138', p('M58 20A20 20 0 1 0 70 50A17 17 0 0 1 58 20Z', '#fdf0b0') + ''.join(star(x, y, r, '#fff', False) for x, y, r in ((22, 24, 5), (80, 26, 6), (24, 54, 4), (82, 58, 4))))
+M['closed'] = p('M18 4h64v92H18z', '#7a4a1c') + p('M24 10h52v86H24z', '#c98546') + p('M32 18h36v28H32z', '#b0713a') + p('M32 56h36v28H32z', '#b0713a') + c(70, 52, 4, GOLD)
+M['open'] = p('M30 4h64v92H30z', '#7a4a1c') + p('M36 10h52v86H36z', '#bfe6fb') + flat(p('M36 74h52v22H36z', '#6cc04a')) + c(74, 28, 8, '#fbd434') + p('M36 10L6 18V100L36 96Z', '#c98546') + c(12, 58, 3.5, GOLD)
+GL = p('M20 6H80L70 94H30Z', '#eef8fd')
+M['empty'] = GL + ln('M30 18L35 70', 3, '#c4dbe6')
+M['full'] = GL + flat(p('M23 16H77L68.500 92H31.500Z', '#4aa3e0')) + ln('M22 16H78', 3) + p('M20 6H80L70 94H30Z', 'none')
+
+def apples(n):
+    cols = min(n, 5)
+    out = ''
+    for i in range(n):
+        row = i // 5
+        in_row = min(5, n - row * 5)
+        x = 100 - in_row * 20 + (i % 5) * 40 + 20
+        y = (44 if n <= 5 else 24) + row * 44
+        out += c(x, y + 3, 14, '#e0453a') + ln(f'M{x} {y - 10}q0 -5 3 -8', 3)
+    return out
+
+def write(name, body, box='-2 -2 104 104'):
+    (OUT / f'{name}.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{box}">{body}</svg>\n')
+
+for name, body in A.items(): write(f'animal-{name}', body)
+for name, body in H.items(): write(f'hero-{name}', body)
+for name, body in M.items(): write(name, body)
+for n in range(1, 11): write(f'count-{n}', apples(n), '0 0 200 90')

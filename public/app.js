@@ -102,8 +102,8 @@ function startRound() {
   selected = null;
   pairs = [];
   $('title').textContent = `${state.lap ? `🏆${state.lap > 1 ? state.lap : ''} ` : ''}Level ${levelNumber(state, levels.length)}: ${levels[state.level].name}`;
-  say(levels[state.level].items[0].sound ? 'Tap or drag a sound to its picture' : 'Tap or drag a word to its picture');
-  fill('words', rounds[round], (tile, item) => { tile.textContent = item.sound || item.word; });
+  say(levels[state.level].hint || 'Tap or drag a word to its picture');
+  fill('words', rounds[round], (tile, item) => { tile.textContent = item.label || item.word; });
   fill('pictures', rounds[round], (tile, item) => {
     tile.setAttribute('aria-label', `Picture: ${item.word}`);
     let pic;
@@ -207,9 +207,10 @@ function connect(a, b) {
   }
   if (a.side === 'words') finishPair(a.tile, b.tile);
   else finishPair(b.tile, a.tile);
-  drawLines();
-  if (newRecord && flags.heartRecord) say(`Yes, ${a.item.word}! New record: ${best} hearts!`);
-  else say(result.event === 'heart' ? `Yes, ${a.item.word}! All ${rules.pairsPerRound} right! You earned a heart!` : `Yes, ${a.item.word}!`);
+  const yes = a.item.yes || `Yes, ${a.item.word}!`;
+  if (newRecord && flags.heartRecord) say(`${yes} New record: ${best} hearts!`);
+  else say(result.event === 'heart' ? `${yes} All ${rules.pairsPerRound} right! You earned a heart!` : yes);
+  drawLines(); // after the message, because a long one can move the board
   if (pairs.length === rules.pairsPerRound) timer = setTimeout(finishRound, 1200);
 }
 

@@ -120,3 +120,10 @@ test('a saved game finds its level again after levels are added', () => {
   assert.equal(findLevel(place, levels, body), body);
   assert.equal(findLevel('damaged', levels, 4), 4);
 });
+
+test('no two items in a level look the same on either side', () => {
+  for (const { name, items } of levels) {
+    assert.equal(new Set(items.map((i) => i.word)).size, items.length, name);
+    assert.equal(new Set(items.map((i) => i.art || i.color)).size, items.length, name);
+  }
+});
