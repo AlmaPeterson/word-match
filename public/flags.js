@@ -4,5 +4,7 @@ export const flags = {
   specialSounds: true,
   dragToConnect: true,
   heartRecord: true,
+  sounds: true,
+  confetti: true,
   saveProgress: true,
 };

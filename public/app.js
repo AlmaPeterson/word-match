@@ -1,4 +1,5 @@
 import { flags } from './flags.js';
+import { playSound, startConfetti, stopConfetti } from './feedback.js';
 import { levels, lookalikes } from './words.js';
 import {
   answer, dealLevel, newGame, packPlace, restore, restoreBest, rules, shuffle, unpackPlace,
@@ -177,6 +178,7 @@ function connect(a, b) {
   state = result.state;
   if (correct) done.push(a.item.word);
   const newRecord = checkBest();
+  playSound(correct ? 'right' : 'wrong');
 
   if (result.event === 'gameover') {
     drawHealth(0);
@@ -213,6 +215,7 @@ function finishRound() {
     save();
     return startRound();
   }
+  startConfetti();
   const finished = state.level + 1;
   if (finished < levels.length) {
     state = { ...state, level: finished };
@@ -313,7 +316,12 @@ function showOverlay(title, text, button, next) {
   $('overlay-title').textContent = title;
   $('overlay-text').textContent = text;
   $('overlay-button').textContent = button;
-  $('overlay-button').onclick = () => { $('overlay').hidden = true; $('play').inert = false; next(); };
+  $('overlay-button').onclick = () => {
+    stopConfetti();
+    $('overlay').hidden = true;
+    $('play').inert = false;
+    next();
+  };
   $('play').inert = true;
   $('overlay').hidden = false;
   $('overlay-button').focus();
