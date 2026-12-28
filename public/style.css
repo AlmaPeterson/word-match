@@ -1,0 +1,59 @@
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: #dff1fb; color: #17324d;
+  font-family: "Chalkboard SE", "Comic Neue", "Comic Sans MS", sans-serif;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+button {
+  font: inherit; color: inherit; background: #fff; border: 4px solid #8fb4cc;
+  border-radius: 20px; touch-action: manipulation; cursor: pointer;
+}
+button:focus-visible { outline: 5px solid #17324d; outline-offset: 3px; }
+.big { background: #17603a; border-color: #17603a; color: #fff; font-size: 32px; padding: 16px 48px; }
+.screen {
+  height: 100%;
+  padding: max(16px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
+    max(20px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+  display: flex; flex-direction: column;
+}
+#home { align-items: center; justify-content: center; gap: 20px; text-align: center; font-size: 26px; }
+#home h1 { font-size: 72px; margin: 0; }
+#home p { margin: 0; }
+.small { font-size: 18px; }
+
+header { display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 22px; }
+#quit { padding: 8px 20px; }
+#title { text-align: center; }
+#health { display: flex; }
+#health svg { width: 32px; height: 32px; fill: none; stroke: #b3202c; stroke-width: 2; }
+#health svg.full { fill: #e0303e; }
+#message { min-height: 40px; margin: 8px 0; text-align: center; font-size: 28px; }
+
+#board { position: relative; flex: 1; min-height: 0; display: flex; justify-content: space-between;
+  width: 100%; max-width: 1000px; margin: 0 auto; }
+.column { width: 34%; display: flex; flex-direction: column; gap: 14px; }
+.tile { position: relative; flex: 1; min-height: 0; padding: 4px; font-size: clamp(26px, 5vmin, 48px);
+  display: flex; align-items: center; justify-content: center; }
+.tile img, .tile .swatch { height: 100%; max-width: 100%; pointer-events: none; }
+.tile .swatch { height: 80%; aspect-ratio: 1; border-radius: 50%; border: 3px solid #17324d; }
+.tile.selected { border-color: #1d4ed8; background: #dbe7ff; box-shadow: 0 0 0 5px #1d4ed8; }
+.tile.done { border-color: #17803d; background: #dcf7e3; cursor: default; }
+.tile.wrong { border-color: #b3202c; background: #fde2e4; animation: shake .4s; }
+/* A mark as well as a color, so the result never depends on color alone. */
+.tile.done::after, .tile.wrong::after {
+  position: absolute; top: 2px; right: 10px; font: bold 28px sans-serif;
+}
+.tile.done::after { content: "✓"; color: #17603a; }
+.tile.wrong::after { content: "✗"; color: #b3202c; }
+@keyframes shake { 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+@media (prefers-reduced-motion: reduce) { .tile.wrong { animation: none; } }
+#lines { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+#lines line { stroke: #17803d; stroke-width: 7; stroke-linecap: round; }
+
+#overlay { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(23, 50, 77, .6);
+  display: flex; align-items: center; justify-content: center; padding: 24px; }
+#overlay > div { background: #fff; border-radius: 28px; padding: 32px 48px; text-align: center; font-size: 26px; max-width: 560px; }
+#overlay h2 { font-size: 44px; margin: 0; }

@@ -1,0 +1,33 @@
+# Word Match
+
+An iPad learning game that works without internet. Tap a word, tap its picture, and see if you got it right.
+Owner: Alma Peterson. Purpose and scope: [docs/brief.md](docs/brief.md).
+
+## Run and test
+Needs Node 22+ and Python 3. There is nothing to install.
+
+    npm start    # play at http://localhost:8080
+    npm test
+    npm run build    # after ANY change in public/: refreshes the offline file list
+
+## Change the game
+- Words and levels: `public/words.js` (at least 10 items per level)
+- Pictures: `public/art/NAME.svg`
+- Hearts and streaks: `rules` at the top of `public/game.js`
+- Turn features off: `public/flags.js`
+
+## Put it on an iPad (needs Wi-Fi once)
+Address: https://almapeterson.github.io/word-match/ (published from `main` when tests pass)
+1. Open the address in Safari. Tap Share, then Add to Home Screen.
+2. While still on Wi-Fi, open it **from the new icon** and wait for "Ready to play without internet".
+3. Turn on airplane mode and open it again to check.
+
+To update, open it on Wi-Fi, close it fully, and open it again.
+To roll back, publish the earlier commit.
+
+## How it fits together
+`words.js` (content) and `game.js` (rules, no screen code) feed `app.js` (screen and taps).
+`sw.js` saves every file listed in the generated `precache.js`. Tests are in `test/`.
+
+## Credits
+Pictures by [OpenMoji](https://openmoji.org), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The app icon is adapted from OpenMoji under the same license.
