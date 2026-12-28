@@ -115,6 +115,23 @@ GL = p('M20 6H80L70 94H30Z', '#eef8fd')
 M['empty'] = GL + ln('M30 18L35 70', 3, '#c4dbe6')
 M['full'] = GL + flat(p('M23 16H77L68.500 92H31.500Z', '#4aa3e0')) + ln('M22 16H78', 3) + p('M20 6H80L70 94H30Z', 'none')
 
+# The same tree in every season, so only the season changes.
+def tree(leaves):
+    trunk = p('M45 84Q47 66 44 54L30 42L33 39L47 48L49 30H53L54 47L67 37L70 41L56 56Q54 68 57 84Z', '#7a4a1c')
+    return trunk + (join(c(34, 40, 14, leaves), c(50, 29, 16, leaves), c(66, 40, 14, leaves), c(50, 44, 13, leaves)) + p('M46 84Q48 68 47 54H55Q54 68 56 84Z', '#7a4a1c') if leaves else '')
+def specks(points, r, f): return ''.join(flat(c(x, y, r, f)) for x, y in points)
+M['spring'] = scene('#c5ebfb', '#8fd46a', tree('#f9b3cf') + specks(((32, 36), (44, 24), (56, 32), (66, 42), (48, 44)), 2.5, '#fff')) + ''.join(ln(f'M{x} 86V78', 2.5, '#3c7d28') + flat(c(x, 76, 4, f)) for x, f in ((20, '#e0453a'), (32, '#fbd434'), (70, '#a764c9'), (82, '#f58a1f')))
+M['summer'] = scene('#8fd3f7', '#4fa83a', c(80, 24, 8, '#fbd434') + tree('#3f9a3a') + specks(((34, 42), (48, 26), (64, 38), (54, 46)), 3.5, '#e0453a'))
+M['fall'] = scene('#fbe6c2', '#c9a04a', tree('#ee7d22') + specks(((34, 36), (54, 24), (66, 44)), 4, '#fbd434') + ''.join(flat(e(x, y, 4.5, 2.8, f, t)) for x, y, f, t in ((18, 48, '#d9402f', 30), (24, 68, '#ee7d22', -20), (80, 58, '#d9402f', 40), (76, 74, '#fbd434', 10), (34, 82, '#d9402f', 0), (66, 84, '#ee7d22', 20))))
+M['winter'] = scene('#b9cfe6', '#fff', tree(None) + ln('M31 40L46 48M51 29V38M68 38L56 47', 4, '#fff') + specks(((18, 22), (32, 18), (66, 20), (82, 30), (20, 44), (80, 52), (28, 62), (74, 66), (16, 66)), 3, '#fff'))
+M['harp'] = ''.join(ln(f'M{x} {y}V{z}', 2, '#6b707a') for x, y, z in ((36, 30, 78), (44, 30, 72), (52, 28, 66), (60, 24, 58), (68, 20, 50))) + tube('M24 88V22Q26 8 36 16Q54 32 66 14Q74 4 84 14', 7, GOLD) + tube('M26 88Q66 70 82 16', 7, GOLD) + p('M14 86h30v10H14z', '#e0a92e')
+M['xylophone'] = ln('M6 30L94 44M6 78L94 64', 6, '#7a4a1c') + ''.join(p(f'M{8 + i * 15} {18 + i * 4}h11v{70 - i * 8}h-11z', f) for i, f in enumerate(('#e0453a', '#f58a1f', '#fbd434', '#55a63a', '#3a8fd6', '#a764c9'))) + ln('M34 96L70 58', 4) + c(72, 56, 6, '#fff')
+M['tambourine'] = c(50, 50, 42, '#c98546') + c(50, 50, 32, '#fbf3df') + ''.join(e(round(50 + 37 * math.cos(a * math.pi / 3), 1), round(50 + 37 * math.sin(a * math.pi / 3), 1), 8, 4.5, GOLD, a * 60 + 90) for a in range(6))
+
+PK = '#f58a1f'
+M['pumpkin'] = p('M46 28Q44 14 54 6L62 10Q55 18 56 28Z', '#55a63a') + e(24, 60, 18, 28, PK) + e(76, 60, 18, 28, PK) + e(36, 60, 18, 32, PK) + e(64, 60, 18, 32, PK) + e(50, 60, 16, 34, '#fb9a3c')
+M['truck'] = p('M4 24H62V72H4Z', '#5ba7dd') + p('M62 38H80L95 54V72H62Z', '#e0453a') + p('M68 44H78L86 54H68Z', '#d8f1fb') + ln('M4 62H62', 2.5) + p('M90 60h5v6h-5z', '#fbd434') + ''.join(c(x, 74, 10, '#434957') + c(x, 74, 4, '#d5dae2') for x in (20, 44, 78))
+
 def apples(n):
     cols = min(n, 5)
     out = ''

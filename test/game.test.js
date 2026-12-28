@@ -127,3 +127,11 @@ test('no two items in a level look the same on either side', () => {
     assert.equal(new Set(items.map((i) => i.art || i.color)).size, items.length, name);
   }
 });
+
+test('all four seasons are in every Seasons game', () => {
+  const { items } = levels.find((l) => l.name === 'Seasons');
+  for (let i = 0; i < 300; i++) {
+    const words = dealLevel(items, lookalikes).flat().map((x) => x.word);
+    for (const season of ['spring', 'summer', 'fall', 'winter']) assert.ok(words.includes(season));
+  }
+});

@@ -9,6 +9,9 @@ export const flags = {
   rhymesLevel: true,
   oppositesLevel: true,
   bibleLevel: true,
+  vehiclesLevel: true,
+  seasonsLevel: true,
+  instrumentsLevel: true,
   // Characters owned by Marvel and DC. Turn off before selling or widely promoting the game.
   superheroLevel: true,
   specialSounds: true,

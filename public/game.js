@@ -66,7 +66,9 @@ export function shuffle(list, random = Math.random) {
 export function dealLevel(items, lookalikes = [], random = Math.random) {
   for (let attempt = 0; attempt < 500; attempt++) {
     const rounds = Array.from({ length: rules.roundsPerLevel }, () => []);
-    for (const item of shuffle(items, random)) {
+    const mixed = shuffle(items, random);
+    // Items that must appear are placed first.
+    for (const item of [...mixed.filter((i) => i.always), ...mixed.filter((i) => !i.always)]) {
       const open = rounds.find(
         (r) => r.length < rules.pairsPerRound && !r.some((x) => clash(x, item, lookalikes)),
       );

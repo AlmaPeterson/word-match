@@ -30,4 +30,4 @@ To roll back, publish the earlier commit.
 `sw.js` saves every file listed in the generated `precache.js`. Tests are in `test/`.
 
 ## Credits
-Many pictures are our own: shapes, animals, superheroes, Bible scenes, doors, glasses and apples (`scripts/draw_art.py`). The superhero characters belong to Marvel and DC; this is a free fan-made learning game, not connected to them. Other pictures by [OpenMoji](https://openmoji.org), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The app icon is adapted from OpenMoji under the same license.
+Many pictures are our own: shapes, animals, superheroes, Bible scenes, seasons, some instruments, doors, glasses and apples (`scripts/draw_art.py`). The superhero characters belong to Marvel and DC; this is a free fan-made learning game, not connected to them. Other pictures by [OpenMoji](https://openmoji.org), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The app icon is adapted from OpenMoji under the same license.

@@ -1,12 +1,14 @@
 // All game content. To add a word, put a picture in art/ and add it to a level.
 // Each item: word (names the picture), art or color, and optionally
 // label (what the left tile shows, if not the word) and yes (what to say when it is right).
+// always: true means the item is in every game, not just some of them.
 // A level can have a hint if "Tap or drag a word to its picture" does not fit.
 // Every level needs at least 10 items (2 rounds of 5).
 import { flags } from './flags.js';
 
 const pics = (list) =>
   list.split(' ').map((id) => ({ word: id.replace('-', ' '), art: id }));
+const always = (items) => items.map((item) => ({ ...item, always: true }));
 const colors = (o) => Object.entries(o).map(([word, color]) => ({ word, color }));
 const drawn = (kind, list) => list.split(' ').map((word) => ({ word, art: `${kind}-${word}` }));
 // rhymes: 'left word': 'picture word'
@@ -42,6 +44,12 @@ export const lookalikes = [
   ['hot', 'day'], ['night', 'day'], ['night', 'asleep'],
   ['rocket', 'sun'], ['web', 'sun'], ['nest', 'elephant'], ['cat', 'kangaroo'], ['van', 'cat'],
   ['burger', 'sandwich', 'bread'],
+  ['car', 'taxi', 'police car'], ['truck', 'fire truck', 'ambulance'], ['ship', 'sailboat'],
+  ['bicycle', 'motorcycle', 'scooter'],
+  ['guitar', 'banjo', 'violin'],
+  // A season and the things that belong to it
+  ['winter', 'snowman'], ['winter', 'snowflake'], ['winter', 'mittens'],
+  ['fall', 'leaf'], ['fall', 'pumpkin'], ['summer', 'beach'], ['spring', 'flower'],
 ];
 
 export const levels = [
@@ -76,6 +84,10 @@ export const levels = [
       'Thor', 'Wonder Woman', 'The Flash', 'Black Panther', 'Robin', 'Green Lantern',
     ]),
   },
+  flags.vehiclesLevel && {
+    name: 'Vehicles',
+    items: pics('car truck bus train plane ship bicycle motorcycle helicopter tractor ambulance fire-truck police-car taxi sailboat scooter'),
+  },
   flags.lettersLevel && {
     name: 'First letters',
     hint: 'What does it start with? Match the letter',
@@ -89,6 +101,13 @@ export const levels = [
   flags.foodLevel && {
     name: 'Food',
     items: pics('pizza bread cheese egg cookie corn cake milk lemon sandwich taco pear popcorn burger'),
+  },
+  flags.seasonsLevel && {
+    name: 'Seasons',
+    items: [
+      ...always(pics('spring summer fall winter')),
+      ...pics('snowman snowflake mittens leaf pumpkin beach flower umbrella kite'),
+    ],
   },
   {
     name: 'My body',
@@ -111,6 +130,10 @@ export const levels = [
       ['basket', 'Moses was hidden in one.'], ['bread', 'Jesus fed everyone.'],
       ['angel', 'Angels told about Jesus.'],
     ]),
+  },
+  flags.instrumentsLevel && {
+    name: 'Instruments',
+    items: pics('guitar piano drum trumpet violin saxophone accordion banjo flute maracas bell harp xylophone tambourine'),
   },
   flags.specialSounds && {
     name: 'Special sounds',
