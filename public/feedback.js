@@ -8,6 +8,14 @@ const tunes = {
   heart: { wave: 'triangle', volume: 0.3, notes: [[659, 0, 0.14], [784, 0.09, 0.14], [988, 0.18, 0.14], [1319, 0.27, 0.5]] },
   // Low and soft: it should say "try again", not scold.
   wrong: { wave: 'triangle', volume: 0.4, notes: [[294, 0, 0.18], [220, 0.16, 0.32]] },
+  // Trumpets for passing a level: a short "ta", then a long "da!" with a higher top note.
+  tada: {
+    wave: 'sawtooth', volume: 0.09, brass: true,
+    notes: [
+      [392, 0, 0.16], [523, 0, 0.16], [659, 0, 0.16],
+      [392, 0.2, 1.2], [523, 0.2, 1.2], [659, 0.2, 1.2], [784, 0.2, 1.2],
+    ],
+  },
 };
 
 let audio = null;
@@ -26,7 +34,7 @@ for (const type of ['touchend', 'click', 'keydown']) window.addEventListener(typ
 export function playSound(name) {
   wakeAudio();
   if (!flags.sounds || !audio) return;
-  const { wave, volume, notes } = tunes[name];
+  const { wave, volume, notes, brass } = tunes[name];
   for (const [pitch, start, length] of notes) {
     const from = audio.currentTime + start;
     const tone = audio.createOscillator();
@@ -35,8 +43,20 @@ export function playSound(name) {
     tone.frequency.value = pitch;
     gain.gain.setValueAtTime(0, from);
     gain.gain.linearRampToValueAtTime(volume, from + 0.015); // no click at the start
+    if (brass) gain.gain.setValueAtTime(volume, from + length * 0.6); // hold the note, then fade
     gain.gain.exponentialRampToValueAtTime(0.001, from + length);
-    tone.connect(gain).connect(audio.destination);
+    if (brass) {
+      // Opening the filter as the note starts is what makes it sound like a horn.
+      const filter = audio.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(600, from);
+      filter.frequency.linearRampToValueAtTime(3200, from + 0.07);
+      filter.frequency.linearRampToValueAtTime(1800, from + length);
+      tone.connect(filter).connect(gain);
+    } else {
+      tone.connect(gain);
+    }
+    gain.connect(audio.destination);
     tone.start(from);
     tone.stop(from + length + 0.02);
   }

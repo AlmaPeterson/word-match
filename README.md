@@ -22,7 +22,7 @@ Address: https://almapeterson.github.io/word-match/ (published from `main` when 
 2. While still on Wi-Fi, open it **from the new icon** and wait for "Ready to play without internet".
 3. Turn on airplane mode and open it again to check.
 
-To update, open it on Wi-Fi, close it fully, and open it again.
+To update, tap **Check for updates** on the home screen while on Wi-Fi. Progress and the record are kept.
 To roll back, publish the earlier commit.
 
 ## How it fits together

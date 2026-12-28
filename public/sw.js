@@ -9,6 +9,11 @@ self.addEventListener('install', (event) => {
     cache.addAll(self.PRECACHE.files.map((f) => new Request(f, { cache: 'reload' })))));
 });
 
+// Sent when someone taps the update button.
+self.addEventListener('message', (event) => {
+  if (event.data === 'use-new-version') self.skipWaiting();
+});
+
 self.addEventListener('activate', (event) => {
   event.waitUntil(caches.keys()
     .then((keys) => Promise.all(

@@ -28,11 +28,13 @@ button:focus-visible { outline: 5px solid #17324d; outline-offset: 3px; }
 header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; font-size: 22px; }
 #quit { padding: 8px 20px; }
 #title { width: 100%; text-align: center; }
-/* One row of hearts across the screen. They shrink as more are earned, so all 31 fit. */
+/* One row of hearts across the screen. They shrink as more are earned, so all 21 fit. */
 #health { flex: 1; min-width: 0; height: 36px; display: flex; align-items: center; }
 #health svg { flex: 0 1 36px; min-width: 0; height: 100%; fill: #e0303e; stroke: #b3202c; stroke-width: 2; }
 #count { font-size: 30px; font-weight: bold; min-width: 1.3em; text-align: right; }
 #record { font-weight: bold; }
+#update { font-size: 20px; padding: 8px 24px; min-height: 48px; }
+#update.ready { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
 #message { min-height: 40px; margin: 8px 0; text-align: center; font-size: 28px; }
 
 #board { position: relative; flex: 1; min-height: 0; display: flex; justify-content: space-between;
@@ -63,9 +65,9 @@ header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; fon
   .screen { padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); padding-top: max(10px, env(safe-area-inset-top)); }
   header { gap: 4px 8px; font-size: 18px; }
   #quit { padding: 6px 12px; min-height: 44px; }
-  /* Two rows of 16 */
+  /* Two rows of 11 */
   #health { flex-wrap: wrap; align-content: center; height: 44px; }
-  #health svg { flex: 0 0 6.25%; max-width: 22px; height: auto; max-height: 22px; }
+  #health svg { flex: 0 0 9.09%; max-width: 22px; height: auto; max-height: 22px; }
   #count { font-size: 24px; }
   #message { font-size: 20px; min-height: 28px; margin: 4px 0; }
   .column { width: 38%; gap: 8px; }

@@ -1,8 +1,9 @@
 import { flags } from './flags.js';
 import { playSound, startConfetti, stopConfetti } from './feedback.js';
+import { startOffline } from './offline.js';
 import { levels, lookalikes } from './words.js';
 import {
-  answer, dealLevel, newGame, packPlace, restore, restoreBest, rules, shuffle, unpackPlace,
+  answer, dealLevel, newGame, nextRound, packPlace, restore, restoreBest, rules, shuffle, unpackPlace,
 } from './game.js';
 
 const $ = (id) => document.getElementById(id);
@@ -204,21 +205,23 @@ function connect(a, b) {
   else finishPair(b.tile, a.tile);
   drawLines();
   if (newRecord && flags.heartRecord) say(`Yes, ${a.item.word}! New record: ${best} hearts!`);
-  else say(result.event === 'heart' ? `Yes, ${a.item.word}! You earned a heart!` : `Yes, ${a.item.word}!`);
+  else say(result.event === 'heart' ? `Yes, ${a.item.word}! All ${rules.pairsPerRound} right! You earned a heart!` : `Yes, ${a.item.word}!`);
   if (pairs.length === rules.pairsPerRound) timer = setTimeout(finishRound, 1200);
 }
 
 function finishRound() {
   if (round + 1 < rounds.length) {
     round += 1;
+    state = nextRound(state);
     done = [];
     save();
     return startRound();
   }
   startConfetti();
+  playSound('tada');
   const finished = state.level + 1;
   if (finished < levels.length) {
-    state = { ...state, level: finished };
+    state = { ...nextRound(state), level: finished };
     rounds = dealLevel(levels[finished].items, lookalikes);
     round = 0;
     done = [];
@@ -342,10 +345,4 @@ window.addEventListener('pointercancel', (event) => { if (drag?.id === event.poi
 loadBest();
 showHome();
 
-if ('serviceWorker' in navigator) {
-  $('offline').textContent = 'Getting ready for offline play…';
-  navigator.serviceWorker.register('sw.js')
-    .then(() => navigator.serviceWorker.ready)
-    .then(() => { $('offline').textContent = '✓ Ready to play without internet'; })
-    .catch(() => { $('offline').textContent = 'Not saved for offline yet. Connect to Wi-Fi and open again.'; });
-}
+startOffline($('offline'), $('update'));

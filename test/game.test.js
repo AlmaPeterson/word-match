@@ -2,33 +2,33 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import {
-  answer, clash, dealLevel, mostPossible, newGame, packPlace, restore, restoreBest, rules, unpackPlace,
+  answer, clash, dealLevel, mostPossible, newGame, nextRound, packPlace, restore, restoreBest, rules, unpackPlace,
 } from '../public/game.js';
 import { levels, lookalikes } from '../public/words.js';
 import { render, target } from '../scripts/make-precache.js';
 
-test('three right in a row adds a heart and restarts the streak', () => {
+test('all five right in a round adds a heart and restarts the count', () => {
   let s = newGame();
   const events = [];
-  for (let i = 0; i < 3; i++) { const r = answer(s, true); s = r.state; events.push(r.event); }
-  assert.deepEqual(events, ['right', 'right', 'heart']);
-  assert.deepEqual(s, { level: 0, health: 6, streak: 0, peak: 6 });
+  for (let i = 0; i < 5; i++) { const r = answer(s, true); s = r.state; events.push(r.event); }
+  assert.deepEqual(events, ['right', 'right', 'right', 'right', 'heart']);
+  assert.deepEqual(s, { level: 0, health: 6, streak: 0, missed: false, peak: 6 });
 });
 
 test('a wrong answer costs a heart and breaks the streak', () => {
   const r = answer({ level: 2, health: 4, streak: 2, peak: 7 }, false);
-  assert.deepEqual(r, { state: { level: 2, health: 3, streak: 0, peak: 7 }, event: 'wrong' });
+  assert.deepEqual(r, { state: { level: 2, health: 3, streak: 0, missed: true, peak: 7 }, event: 'wrong' });
 });
 
 test('a perfect game reaches the most possible hearts', () => {
   let s = newGame();
   for (let i = 0; i < levels.length * rules.roundsPerLevel * rules.pairsPerRound; i++) s = answer(s, true).state;
   assert.equal(s.health, mostPossible(levels.length));
-  assert.equal(s.peak, 31);
+  assert.equal(s.peak, 21);
 });
 
 test('winning back lost hearts does not raise the peak', () => {
-  const r = answer({ level: 0, health: 6, streak: 2, peak: 9 }, true);
+  const r = answer({ level: 0, health: 6, streak: 4, peak: 9 }, true);
   assert.equal(r.state.health, 7);
   assert.equal(r.state.peak, 9);
 });
@@ -46,6 +46,23 @@ test('a place in a level survives saving, and bad ones are ignored', () => {
 test('a missing or damaged record falls back to the starting hearts', () => {
   for (const bad of [null, '', 'x', '4', '500']) assert.equal(restoreBest(bad, levels.length), rules.startHealth);
   assert.equal(restoreBest('17', levels.length), 17);
+});
+
+test('one mistake in a round means no heart, even across rounds', () => {
+  // The mistake can come at any point, including before the first match.
+  let s;
+  for (let before = 0; before < 5; before++) {
+    s = newGame();
+    for (let i = 0; i < 5; i++) {
+      if (i === before) s = answer(s, false).state;
+      const r = answer(s, true);
+      assert.equal(r.event, 'right');
+      s = r.state;
+    }
+  }
+  s = nextRound(s);
+  assert.equal(answer(s, true).event, 'right');
+  assert.equal(rules.streakForHeart, rules.pairsPerRound);
 });
 
 test('losing the last heart goes back to level 1 with full starting health', () => {
@@ -79,8 +96,8 @@ test('damaged or out-of-range saves are ignored', () => {
   for (const bad of [null, '', '{', '[]', '{"level":99,"health":3,"streak":0}', '{"level":0,"health":0,"streak":0}']) {
     assert.equal(restore(bad, levels.length), null);
   }
-  assert.deepEqual(restore('{"level":1,"health":8,"streak":2}', levels.length), { level: 1, health: 8, streak: 2, peak: 8 });
-  const good = { level: 1, health: 3, streak: 2, peak: 10 };
+  assert.deepEqual(restore('{"level":1,"health":8,"streak":2}', levels.length), { level: 1, health: 8, streak: 2, missed: false, peak: 8 });
+  const good = { level: 1, health: 3, streak: 2, missed: true, peak: 10 };
   assert.deepEqual(restore(JSON.stringify(good), levels.length), good);
 });
 

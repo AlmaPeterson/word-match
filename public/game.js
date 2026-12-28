@@ -1,29 +1,34 @@
 // Game rules only: no screen code here, so everything can be tested.
 export const rules = {
   startHealth: 5,
-  streakForHeart: 3,
+  // Same as pairsPerRound, so a heart means a whole round with no mistakes.
+  streakForHeart: 5,
   pairsPerRound: 5,
   roundsPerLevel: 2,
 };
 
-// peak is the most hearts reached so far in this game.
+// streak: right answers in a row. missed: a mistake was made this round.
+// peak: the most hearts reached so far in this game.
 export const newGame = () => ({
-  level: 0, health: rules.startHealth, streak: 0, peak: rules.startHealth,
+  level: 0, health: rules.startHealth, streak: 0, missed: false, peak: rules.startHealth,
 });
 
 // The most hearts a perfect game can reach.
 export const mostPossible = (levelCount) => rules.startHealth +
   Math.floor((levelCount * rules.roundsPerLevel * rules.pairsPerRound) / rules.streakForHeart);
 
+// The count toward a heart starts fresh each round.
+export const nextRound = (state) => ({ ...state, streak: 0, missed: false });
+
 // Returns the next state and what happened, so the screen can give feedback.
 export function answer(state, correct) {
   if (!correct) {
     const health = state.health - 1;
     if (health <= 0) return { state: newGame(), event: 'gameover' };
-    return { state: { ...state, health, streak: 0 }, event: 'wrong' };
+    return { state: { ...state, health, streak: 0, missed: true }, event: 'wrong' };
   }
   const streak = state.streak + 1;
-  if (streak < rules.streakForHeart) return { state: { ...state, streak }, event: 'right' };
+  if (state.missed || streak < rules.streakForHeart) return { state: { ...state, streak }, event: 'right' };
   const health = state.health + 1;
   return {
     state: { ...state, health, streak: 0, peak: Math.max(state.peak, health) },
@@ -68,10 +73,10 @@ export function restore(text, levelCount) {
     const whole = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
     if (
       s && whole(s.level, 0, levelCount - 1) && whole(s.health, 1, mostPossible(levelCount)) &&
-      whole(s.streak, 0, rules.streakForHeart - 1)
+      whole(s.streak, 0, rules.streakForHeart)
     ) {
       const peak = whole(s.peak, s.health, mostPossible(levelCount)) ? s.peak : Math.max(s.health, rules.startHealth);
-      return { level: s.level, health: s.health, streak: s.streak, peak };
+      return { level: s.level, health: s.health, streak: s.streak, missed: s.missed === true, peak };
     }
   } catch { /* fall through */ }
   return null;
