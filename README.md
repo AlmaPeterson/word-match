@@ -30,4 +30,4 @@ To roll back, publish the earlier commit.
 `sw.js` saves every file listed in the generated `precache.js`. Tests are in `test/`.
 
 ## Credits
-Pictures by [OpenMoji](https://openmoji.org), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The app icon is adapted from OpenMoji under the same license.
+Shapes and the pictures in the animal levels are our own (animals: `scripts/draw-animals.py`). Other pictures by [OpenMoji](https://openmoji.org), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The app icon is adapted from OpenMoji under the same license.

@@ -3,7 +3,7 @@ import { playSound, startConfetti, stopConfetti } from './feedback.js';
 import { startOffline } from './offline.js';
 import { levels, lookalikes } from './words.js';
 import {
-  answer, dealLevel, newGame, nextRound, packPlace, restore, restoreBest, rules, shuffle, unpackPlace,
+  answer, dealLevel, findLevel, levelNumber, newGame, nextLevel, nextRound, packPlace, restore, restoreBest, rules, shuffle, unpackPlace,
 } from './game.js';
 
 const $ = (id) => document.getElementById(id);
@@ -34,7 +34,11 @@ function save() {
 }
 function load() {
   if (!flags.saveProgress) return null;
-  try { return restore(localStorage.getItem(SAVE_KEY), levels.length); } catch { return null; }
+  try {
+    const saved = restore(localStorage.getItem(SAVE_KEY), levels.length);
+    if (saved) saved.level = findLevel(localStorage.getItem(PLACE_KEY), levels, saved.level);
+    return saved;
+  } catch { return null; }
 }
 
 function loadPlace() {
@@ -45,7 +49,7 @@ function loadBeatBest() {
   try { return JSON.parse(localStorage.getItem(SAVE_KEY)).beatBest === true; } catch { return false; }
 }
 function loadBest() {
-  try { best = restoreBest(localStorage.getItem(BEST_KEY), levels.length); } catch { /* keep the one in memory */ }
+  try { best = restoreBest(localStorage.getItem(BEST_KEY)); } catch { /* keep the one in memory */ }
 }
 function checkBest() {
   if (state.peak <= best) return false;
@@ -65,9 +69,9 @@ function showHome() {
   clearTimeout(timer);
   endDrag();
   const saved = load();
-  const started = saved && (saved.level > 0 || saved.health !== rules.startHealth || saved.streak > 0 || saved.peak > rules.startHealth || hasMatches());
+  const started = saved && (saved.level > 0 || saved.lap > 0 || saved.health !== rules.startHealth || saved.streak > 0 || saved.peak > rules.startHealth || hasMatches());
   $('continue').hidden = !started;
-  $('continue').textContent = started ? `Keep going: Level ${saved.level + 1}` : '';
+  $('continue').textContent = started ? `Keep going: Level ${levelNumber(saved, levels.length)}` : '';
   $('new').textContent = started ? 'Start over' : 'Play';
   $('record').hidden = !flags.heartRecord || best <= rules.startHealth;
   $('record').textContent = `Most hearts: ${best}`;
@@ -97,7 +101,7 @@ function startRound() {
   endDrag();
   selected = null;
   pairs = [];
-  $('title').textContent = `Level ${state.level + 1}: ${levels[state.level].name}`;
+  $('title').textContent = `${state.lap ? `🏆${state.lap > 1 ? state.lap : ''} ` : ''}Level ${levelNumber(state, levels.length)}: ${levels[state.level].name}`;
   say(levels[state.level].items[0].sound ? 'Tap or drag a sound to its picture' : 'Tap or drag a word to its picture');
   fill('words', rounds[round], (tile, item) => { tile.textContent = item.sound || item.word; });
   fill('pictures', rounds[round], (tile, item) => {
@@ -219,23 +223,19 @@ function finishRound() {
   }
   startConfetti();
   playSound('tada');
-  const finished = state.level + 1;
-  if (finished < levels.length) {
-    state = { ...nextRound(state), level: finished };
-    rounds = dealLevel(levels[finished].items, lookalikes);
-    round = 0;
-    done = [];
-    save();
-    return showOverlay(`Level ${finished} done!`, `Next: ${levels[finished].name}`, 'Next level', () => startLevel(loadPlace()));
-  }
-  const report = heartReport(state.peak);
-  state = newGame();
-  beatBest = false;
-  rounds = dealLevel(levels[0].items, lookalikes);
+  const finished = levelNumber(state, levels.length);
+  const wonAll = state.level + 1 === levels.length;
+  state = nextLevel(state, levels.length);
+  rounds = dealLevel(levels[state.level].items, lookalikes);
   round = 0;
   done = [];
   save();
-  showOverlay('You did it!', `You finished every level! ${report}`, 'Play again', () => startLevel(loadPlace()));
+  const play = () => startLevel(loadPlace());
+  if (wonAll) {
+    const hearts = `${state.health} ${state.health === 1 ? 'heart' : 'hearts'}`;
+    return showOverlay('You won a trophy!', `You finished all ${levels.length} levels with ${hearts}! Keep your hearts and see how many more you can get.`, `Go to Level ${finished + 1}`, play, 'trophy');
+  }
+  showOverlay(`Level ${finished} done!`, `Next: ${levels[state.level].name}`, 'Next level', play);
 }
 
 // ---- dragging ----
@@ -295,7 +295,10 @@ function say(text) { $('message').textContent = text; }
 
 function drawHealth(health = state.health) {
   const heart = `<svg viewBox="0 0 24 24"><path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 13z"/></svg>`;
-  $('health').innerHTML = heart.repeat(health);
+  // Past 40, the hearts would be too small to see. The number still counts them all.
+  const shown = Math.min(health, 40);
+  $('health').style.setProperty('--per-row', Math.max(11, Math.ceil(shown / 2)));
+  $('health').innerHTML = heart.repeat(shown);
   $('health').setAttribute('aria-label', `${health} hearts`);
   $('count').textContent = health;
 }
@@ -315,7 +318,9 @@ function drawLines(finger) {
   $('lines').innerHTML = lines.join('');
 }
 
-function showOverlay(title, text, button, next) {
+function showOverlay(title, text, button, next, picture = '') {
+  $('overlay-picture').hidden = !picture;
+  if (picture) $('overlay-picture').src = `art/${picture}.svg`;
   $('overlay-title').textContent = title;
   $('overlay-text').textContent = text;
   $('overlay-button').textContent = button;

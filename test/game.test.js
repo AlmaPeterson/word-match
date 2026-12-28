@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import {
-  answer, clash, dealLevel, mostPossible, newGame, nextRound, packPlace, restore, restoreBest, rules, unpackPlace,
+  answer, clash, dealLevel, findLevel, levelNumber, newGame, nextLevel, nextRound, packPlace, restore, restoreBest, rules, unpackPlace,
 } from '../public/game.js';
 import { levels, lookalikes } from '../public/words.js';
 import { render, target } from '../scripts/make-precache.js';
@@ -12,7 +12,7 @@ test('all five right in a round adds a heart and restarts the count', () => {
   const events = [];
   for (let i = 0; i < 5; i++) { const r = answer(s, true); s = r.state; events.push(r.event); }
   assert.deepEqual(events, ['right', 'right', 'right', 'right', 'heart']);
-  assert.deepEqual(s, { level: 0, health: 6, streak: 0, missed: false, peak: 6 });
+  assert.deepEqual(s, { level: 0, lap: 0, health: 6, streak: 0, missed: false, peak: 6 });
 });
 
 test('a wrong answer costs a heart and breaks the streak', () => {
@@ -20,11 +20,11 @@ test('a wrong answer costs a heart and breaks the streak', () => {
   assert.deepEqual(r, { state: { level: 2, health: 3, streak: 0, missed: true, peak: 7 }, event: 'wrong' });
 });
 
-test('a perfect game reaches the most possible hearts', () => {
+test('a perfect game earns a heart every round', () => {
   let s = newGame();
   for (let i = 0; i < levels.length * rules.roundsPerLevel * rules.pairsPerRound; i++) s = answer(s, true).state;
-  assert.equal(s.health, mostPossible(levels.length));
-  assert.equal(s.peak, 21);
+  assert.equal(s.health, rules.startHealth + levels.length * rules.roundsPerLevel);
+  assert.equal(s.peak, s.health);
 });
 
 test('winning back lost hearts does not raise the peak', () => {
@@ -44,8 +44,8 @@ test('a place in a level survives saving, and bad ones are ignored', () => {
 });
 
 test('a missing or damaged record falls back to the starting hearts', () => {
-  for (const bad of [null, '', 'x', '4', '500']) assert.equal(restoreBest(bad, levels.length), rules.startHealth);
-  assert.equal(restoreBest('17', levels.length), 17);
+  for (const bad of [null, '', 'x', '4', '4.5', '99999']) assert.equal(restoreBest(bad), rules.startHealth);
+  assert.equal(restoreBest('17'), 17);
 });
 
 test('one mistake in a round means no heart, even across rounds', () => {
@@ -96,11 +96,27 @@ test('damaged or out-of-range saves are ignored', () => {
   for (const bad of [null, '', '{', '[]', '{"level":99,"health":3,"streak":0}', '{"level":0,"health":0,"streak":0}']) {
     assert.equal(restore(bad, levels.length), null);
   }
-  assert.deepEqual(restore('{"level":1,"health":8,"streak":2}', levels.length), { level: 1, health: 8, streak: 2, missed: false, peak: 8 });
-  const good = { level: 1, health: 3, streak: 2, missed: true, peak: 10 };
+  assert.deepEqual(restore('{"level":1,"health":8,"streak":2}', levels.length), { level: 1, lap: 0, health: 8, streak: 2, missed: false, peak: 8 });
+  const good = { level: 1, lap: 2, health: 3, streak: 2, missed: true, peak: 10 };
   assert.deepEqual(restore(JSON.stringify(good), levels.length), good);
 });
 
 test('the offline file list is up to date (if not: npm run build)', () => {
   assert.equal(readFileSync(target, 'utf8'), render());
+});
+
+test('finishing the last level keeps hearts and keeps counting levels', () => {
+  const n = levels.length;
+  const s = nextLevel({ level: n - 1, lap: 0, health: 14, streak: 0, missed: true, peak: 16 }, n);
+  assert.deepEqual(s, { level: 0, lap: 1, health: 14, streak: 0, missed: false, peak: 16 });
+  assert.equal(levelNumber(s, n), n + 1);
+  assert.equal(levelNumber(nextLevel(s, n), n), n + 2);
+});
+
+test('a saved game finds its level again after levels are added', () => {
+  const body = levels.findIndex((l) => l.name === 'My body');
+  const place = packPlace(dealLevel(levels[body].items, lookalikes), 0, []);
+  assert.equal(findLevel(place, levels, 4), body);
+  assert.equal(findLevel(place, levels, body), body);
+  assert.equal(findLevel('damaged', levels, 4), 4);
 });

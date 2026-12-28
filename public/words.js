@@ -6,14 +6,18 @@ import { flags } from './flags.js';
 const pics = (list) =>
   list.split(' ').map((id) => ({ word: id.replace('-', ' '), art: id }));
 const colors = (o) => Object.entries(o).map(([word, color]) => ({ word, color }));
+const drawn = (kind, list) => list.split(' ').map((word) => ({ word, art: `${kind}-${word}` }));
 const sounds = (o) => Object.entries(o).map(([art, sound]) => ({ word: art, sound, art }));
 
-// Pairs a child could fairly mix up. They never appear in the same round.
+// Things a child could fairly mix up. No two from one line appear in the same round.
 export const lookalikes = [
   ['hat', 'cap'],
   ['mouth', 'tooth'],
   ['purple', 'pink'],
   ['red', 'orange'],
+  ['square', 'rectangle', 'diamond'],
+  ['circle', 'oval'],
+  ['pentagon', 'hexagon', 'octagon'],
 ];
 
 export const levels = [
@@ -27,6 +31,14 @@ export const levels = [
       purple: '#7e3fbf', orange: '#f97316', pink: '#f9a8d4', brown: '#7b4a21',
       black: '#111111', white: '#ffffff', gray: '#8b8f97',
     }),
+  },
+  flags.shapesLevel && {
+    name: 'Shapes',
+    items: drawn('shape', 'circle oval square rectangle diamond triangle star heart cross arrow moon pentagon hexagon octagon'),
+  },
+  flags.animalLevels && {
+    name: 'Easy animals',
+    items: drawn('animal', 'cat dog pig cow duck fish horse bear frog lion mouse rabbit'),
   },
   {
     name: 'My body',
@@ -52,5 +64,9 @@ export const levels = [
       drum: 'dr', flower: 'fl', blueberry: 'bl', snake: 'sn', sleep: 'sl',
       crab: 'cr', brick: 'br', grapes: 'gr', spider: 'sp', swan: 'sw',
     }),
+  },
+  flags.animalLevels && {
+    name: 'Hard animals',
+    items: drawn('animal', 'elephant giraffe kangaroo crocodile octopus dolphin hedgehog squirrel gorilla zebra flamingo rhinoceros butterfly turtle'),
   },
 ].filter(Boolean);

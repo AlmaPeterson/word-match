@@ -8,14 +8,25 @@ export const rules = {
 };
 
 // streak: right answers in a row. missed: a mistake was made this round.
-// peak: the most hearts reached so far in this game.
+// peak: the most hearts reached so far in this game. lap: times all levels were finished.
 export const newGame = () => ({
-  level: 0, health: rules.startHealth, streak: 0, missed: false, peak: rules.startHealth,
+  level: 0, lap: 0, health: rules.startHealth, streak: 0, missed: false, peak: rules.startHealth,
 });
 
-// The most hearts a perfect game can reach.
-export const mostPossible = (levelCount) => rules.startHealth +
-  Math.floor((levelCount * rules.roundsPerLevel * rules.pairsPerRound) / rules.streakForHeart);
+// Saved numbers above this are treated as damaged.
+const SANE_MAX = 9999;
+
+// After the last level the game goes on with the first one again: the hearts stay,
+// the level number keeps counting up, and lap (times finished) goes up by one.
+export function nextLevel(state, levelCount) {
+  const last = state.level + 1 >= levelCount;
+  return {
+    ...nextRound(state),
+    level: last ? 0 : state.level + 1,
+    lap: state.lap + (last ? 1 : 0),
+  };
+}
+export const levelNumber = (state, levelCount) => state.lap * levelCount + state.level + 1;
 
 // The count toward a heart starts fresh each round.
 export const nextRound = (state) => ({ ...state, streak: 0, missed: false });
@@ -72,11 +83,12 @@ export function restore(text, levelCount) {
     const s = JSON.parse(text);
     const whole = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
     if (
-      s && whole(s.level, 0, levelCount - 1) && whole(s.health, 1, mostPossible(levelCount)) &&
+      s && whole(s.level, 0, levelCount - 1) && whole(s.health, 1, SANE_MAX) &&
       whole(s.streak, 0, rules.streakForHeart)
     ) {
-      const peak = whole(s.peak, s.health, mostPossible(levelCount)) ? s.peak : Math.max(s.health, rules.startHealth);
-      return { level: s.level, health: s.health, streak: s.streak, missed: s.missed === true, peak };
+      const peak = whole(s.peak, s.health, SANE_MAX) ? s.peak : Math.max(s.health, rules.startHealth);
+      const lap = whole(s.lap, 0, SANE_MAX) ? s.lap : 0;
+      return { level: s.level, lap, health: s.health, streak: s.streak, missed: s.missed === true, peak };
     }
   } catch { /* fall through */ }
   return null;
@@ -103,7 +115,15 @@ export function unpackPlace(text, items) {
   return null;
 }
 
-export function restoreBest(text, levelCount) {
+// Levels may be added or moved by an update. Finds the level the saved words belong to.
+export function findLevel(placeText, levels, level) {
+  const fits = (l) => unpackPlace(placeText, l.items) !== null;
+  if (fits(levels[level])) return level;
+  const found = levels.findIndex(fits);
+  return found === -1 ? level : found;
+}
+
+export function restoreBest(text) {
   const n = Number(text);
-  return Number.isInteger(n) && n >= rules.startHealth && n <= mostPossible(levelCount) ? n : rules.startHealth;
+  return Number.isInteger(n) && n >= rules.startHealth && n <= SANE_MAX ? n : rules.startHealth;
 }

@@ -28,7 +28,7 @@ button:focus-visible { outline: 5px solid #17324d; outline-offset: 3px; }
 header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; font-size: 22px; }
 #quit { padding: 8px 20px; }
 #title { width: 100%; text-align: center; }
-/* One row of hearts across the screen. They shrink as more are earned, so all 21 fit. */
+/* One row of hearts across the screen. They shrink as more are earned, so up to 40 fit. */
 #health { flex: 1; min-width: 0; height: 36px; display: flex; align-items: center; }
 #health svg { flex: 0 1 36px; min-width: 0; height: 100%; fill: #e0303e; stroke: #b3202c; stroke-width: 2; }
 #count { font-size: 30px; font-weight: bold; min-width: 1.3em; text-align: right; }
@@ -60,14 +60,24 @@ header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; fon
 #lines line { stroke: #17803d; stroke-width: 7; stroke-linecap: round; }
 #lines line.dragging { stroke: #1d4ed8; }
 
+#overlay { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(23, 50, 77, .6);
+  display: flex; align-items: center; justify-content: center; padding: 24px; }
+#overlay > div { background: #fff; border-radius: 28px; padding: 32px 48px; text-align: center; font-size: 26px; max-width: 560px;
+  max-height: 100%; overflow-y: auto; }
+#overlay-picture { height: min(150px, 28vh); }
+#overlay h2 { font-size: 44px; margin: 0; }
+/* In front of the message, but taps pass through to the button. */
+#confetti { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* Small screens. Keep these last so they win over the rules above. */
 /* Phones held upright: title gets its own line, everything shrinks to fit. */
 @media (max-width: 600px) {
   .screen { padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); padding-top: max(10px, env(safe-area-inset-top)); }
   header { gap: 4px 8px; font-size: 18px; }
   #quit { padding: 6px 12px; min-height: 44px; }
-  /* Two rows of 11 */
+  /* Two rows. app.js sets how many go in each. */
   #health { flex-wrap: wrap; align-content: center; height: 44px; }
-  #health svg { flex: 0 0 9.09%; max-width: 22px; height: auto; max-height: 22px; }
+  #health svg { flex: 0 0 calc(100% / var(--per-row, 11)); max-width: 22px; height: auto; max-height: 22px; }
   #count { font-size: 24px; }
   #message { font-size: 20px; min-height: 28px; margin: 4px 0; }
   .column { width: 38%; gap: 8px; }
@@ -102,11 +112,7 @@ header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; fon
   .small { font-size: 14px; }
   #overlay > div { padding: 16px 32px; font-size: 18px; }
   #overlay h2 { font-size: 28px; }
+  #overlay { padding: 8px; }
+  #overlay p { margin: 8px 0; }
+  #overlay-picture { height: 80px; }
 }
-
-#overlay { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(23, 50, 77, .6);
-  display: flex; align-items: center; justify-content: center; padding: 24px; }
-#overlay > div { background: #fff; border-radius: 28px; padding: 32px 48px; text-align: center; font-size: 26px; max-width: 560px; }
-#overlay h2 { font-size: 44px; margin: 0; }
-/* In front of the message, but taps pass through to the button. */
-#confetti { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
