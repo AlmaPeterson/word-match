@@ -2,5 +2,6 @@
 export const flags = {
   colorsLevel: true,
   specialSounds: true,
+  dragToConnect: true,
   saveProgress: true,
 };

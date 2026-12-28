@@ -11,6 +11,9 @@ let round = 0;
 let selected = null; // { side, item, tile }
 let pairs = []; // connected tiles in this round
 let timer = null;
+let drag = null; // { choice, id, x, y, moved, target }
+let ignoreClicksUntil = 0;
+const choices = new WeakMap(); // tile -> choice
 
 // ---- saving ----
 function save() {
@@ -25,6 +28,7 @@ function load() {
 // ---- screens ----
 function showHome() {
   clearTimeout(timer);
+  endDrag();
   const saved = load();
   const started = saved && (saved.level > 0 || saved.health !== rules.startHealth || saved.streak > 0);
   $('continue').hidden = !started;
@@ -45,10 +49,11 @@ function startLevel() {
 }
 
 function startRound() {
+  endDrag();
   selected = null;
   pairs = [];
   $('title').textContent = `Level ${state.level + 1}: ${levels[state.level].name}`;
-  say(levels[state.level].items[0].sound ? 'Tap a sound, then its picture' : 'Tap a word, then its picture');
+  say(levels[state.level].items[0].sound ? 'Tap or drag a sound to its picture' : 'Tap or drag a word to its picture');
   fill('words', rounds[round], (tile, item) => { tile.textContent = item.sound || item.word; });
   fill('pictures', rounds[round], (tile, item) => {
     tile.setAttribute('aria-label', `Picture: ${item.word}`);
@@ -74,7 +79,12 @@ function fill(side, items, decorate) {
     tile.className = 'tile';
     tile.setAttribute('aria-pressed', 'false');
     decorate(tile, item);
-    tile.addEventListener('click', () => tap({ side, item, tile }));
+    const choice = { side, item, tile };
+    choices.set(tile, choice);
+    tile.addEventListener('click', () => {
+      if (!drag && performance.now() > ignoreClicksUntil) tap(choice);
+    });
+    if (flags.dragToConnect) tile.addEventListener('pointerdown', (event) => startDrag(event, choice));
     return tile;
   }));
 }
@@ -147,6 +157,58 @@ function finishRound() {
   showOverlay('You did it!', 'You finished every level!', 'Play again', startLevel);
 }
 
+// ---- dragging ----
+// Fingers wobble, so a small movement still counts as a tap.
+const DRAG_DISTANCE = 10;
+
+function startDrag(event, choice) {
+  if (drag || event.button !== 0 || choice.tile.classList.contains('done')) return;
+  drag = { choice, id: event.pointerId, x: event.clientX, y: event.clientY, moved: false, target: null };
+}
+
+function moveDrag(event) {
+  if (!drag || event.pointerId !== drag.id) return;
+  if (!drag.moved) {
+    if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < DRAG_DISTANCE) return;
+    drag.moved = true;
+    drag.choice.tile.classList.add('selected');
+  }
+  const over = choiceAt(event.clientX, event.clientY);
+  const target = over && over.side !== drag.choice.side && !over.tile.classList.contains('done') ? over : null;
+  if (target !== drag.target) {
+    drag.target?.tile.classList.remove('target');
+    target?.tile.classList.add('target');
+    drag.target = target;
+  }
+  drawLines(event);
+}
+
+function dropDrag(event) {
+  if (!drag || event.pointerId !== drag.id) return;
+  if (!drag.moved) return endDrag(); // the click that follows handles it
+  moveDrag(event);
+  const { choice, target } = drag;
+  const over = choiceAt(event.clientX, event.clientY);
+  endDrag();
+  ignoreClicksUntil = performance.now() + 80;
+  if (over === choice) return tap(choice); // slid around inside one tile
+  select(null);
+  if (target) connect(choice, target);
+}
+
+function endDrag() {
+  if (!drag) return;
+  const { choice, target } = drag;
+  drag = null;
+  if (selected?.tile !== choice.tile) choice.tile.classList.remove('selected');
+  target?.tile.classList.remove('target');
+  drawLines();
+}
+
+function choiceAt(x, y) {
+  return choices.get(document.elementFromPoint(x, y)?.closest('.tile')) || null;
+}
+
 // ---- drawing ----
 function say(text) { $('message').textContent = text; }
 
@@ -156,13 +218,19 @@ function drawHealth(health = state.health) {
   $('health').setAttribute('aria-label', `${health} of ${rules.maxHealth} hearts`);
 }
 
-function drawLines() {
+function drawLines(finger) {
   const box = $('board').getBoundingClientRect();
-  $('lines').innerHTML = pairs.map(([word, picture]) => {
+  const lines = pairs.map(([word, picture]) => {
     const w = word.getBoundingClientRect();
     const p = picture.getBoundingClientRect();
     return `<line x1="${w.right - box.left}" y1="${w.top + w.height / 2 - box.top}" x2="${p.left - box.left}" y2="${p.top + p.height / 2 - box.top}"/>`;
-  }).join('');
+  });
+  if (finger && drag) {
+    const t = drag.choice.tile.getBoundingClientRect();
+    const x = drag.choice.side === 'words' ? t.right : t.left;
+    lines.push(`<line class="dragging" x1="${x - box.left}" y1="${t.top + t.height / 2 - box.top}" x2="${finger.clientX - box.left}" y2="${finger.clientY - box.top}"/>`);
+  }
+  $('lines').innerHTML = lines.join('');
 }
 
 function showOverlay(title, text, button, next) {
@@ -179,7 +247,10 @@ function showOverlay(title, text, button, next) {
 $('new').addEventListener('click', () => { state = newGame(); startLevel(); });
 $('continue').addEventListener('click', () => { state = load() || newGame(); startLevel(); });
 $('quit').addEventListener('click', showHome);
-window.addEventListener('resize', drawLines);
+window.addEventListener('resize', () => drawLines());
+window.addEventListener('pointermove', moveDrag);
+window.addEventListener('pointerup', dropDrag);
+window.addEventListener('pointercancel', (event) => { if (drag?.id === event.pointerId) endDrag(); });
 showHome();
 
 if ('serviceWorker' in navigator) {

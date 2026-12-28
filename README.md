@@ -1,6 +1,6 @@
 # Word Match
 
-An iPad learning game that works without internet. Tap a word, tap its picture, and see if you got it right.
+An iPad learning game that works without internet. Tap a word and its picture, or drag between them, and see if you got it right.
 Owner: Alma Peterson. Purpose and scope: [docs/brief.md](docs/brief.md).
 
 ## Run and test
