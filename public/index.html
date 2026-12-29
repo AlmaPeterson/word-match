@@ -19,6 +19,7 @@
   <p id="record" hidden></p>
   <button id="continue" class="big" hidden></button>
   <button id="new" class="big">Play</button>
+  <button id="to-shop" hidden></button>
   <p id="offline" class="small" role="status"></p>
   <button id="update" hidden>Check for updates</button>
   <p class="small">Pictures: openmoji.org, CC BY-SA 4.0</p>
@@ -39,6 +40,23 @@
   </div>
 </main>
 
+<main id="shop" class="screen" hidden>
+  <div id="shop-top"><h1>Firework shop</h1><div id="shop-coins" role="img"></div></div>
+  <p id="shop-result" role="status"></p>
+  <div id="shop-list">
+    <h2>Upgrades</h2>
+    <div id="upgrades" class="cards"></div>
+    <h2>Fireworks</h2>
+    <div id="fireworks" class="cards"></div>
+  </div>
+  <div id="shop-buttons"><button id="shop-play" class="big">Start the fireworks!</button><button id="shop-home"></button></div>
+</main>
+
+<main id="show" hidden>
+  <canvas id="sky" tabindex="0" aria-label="The night sky. Tap to shoot fireworks, or press Space."></canvas>
+  <div id="sky-bar"><div id="sky-time"></div><div id="sky-zone"></div><div><span class="coin" aria-hidden="true"></span><span id="sky-coins"></span></div></div>
+</main>
+
 <div id="overlay" hidden>
   <div role="dialog" aria-modal="true" aria-labelledby="overlay-title">
     <img id="overlay-picture" alt="" hidden>
@@ -46,6 +64,10 @@
     <p id="overlay-text"></p>
     <button id="overlay-button" class="big"></button>
   </div>
+</div>
+<div id="test" hidden>
+  <span>Test: not saved</span>
+  <button id="test-skip">Skip level</button><button id="test-fireworks">Fireworks</button><button id="test-coins">+1000 coins</button>
 </div>
 <script type="module" src="app.js"></script>
 </body>

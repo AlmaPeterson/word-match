@@ -14,7 +14,11 @@ Needs Node 22+ and Python 3. There is nothing to install.
 - Words and levels: `public/words.js` (at least 10 items per level)
 - Pictures: `public/art/NAME.svg`
 - Hearts and streaks: `rules` at the top of `public/game.js`
+- Firework game (prices, coins, sky, length): `public/sky.js`
 - Turn features off: `public/flags.js`
+
+## Try things without playing through
+Add `?test` to the address (https://almapeterson.github.io/word-match/?test) for buttons that skip a level, open the fireworks and add coins. Nothing is saved, so real progress is safe.
 
 ## Put it on an iPad (needs Wi-Fi once)
 Address: https://almapeterson.github.io/word-match/ (published from `main` when tests pass)
@@ -27,6 +31,7 @@ To roll back, publish the earlier commit.
 
 ## How it fits together
 `words.js` (content) and `game.js` (rules, no screen code) feed `app.js` (screen and taps).
+For the firework game, `sky.js` has the rules, `show.js` the one-minute show, `shop.js` the shop, `sprites.js` the pictures and `song.js` the music.
 `sw.js` saves every file listed in the generated `precache.js`. Tests are in `test/`.
 
 ## Credits

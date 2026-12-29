@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import {
-  answer, clash, dealLevel, findLevel, levelNumber, medalFor, newGame, nextLevel, nextRound, packPlace, restore, restoreBest, rules, unpackPlace,
+  answer, clash, dealLevel, findLevel, medalFor, newGame, nextLevel, nextRound, packPlace, restore, restoreBest, rules, unpackPlace,
 } from '../public/game.js';
 import { levels, lookalikes } from '../public/words.js';
 import { render, target } from '../scripts/make-precache.js';
@@ -105,12 +105,11 @@ test('the offline file list is up to date (if not: npm run build)', () => {
   assert.equal(readFileSync(target, 'utf8'), render());
 });
 
-test('finishing the last level keeps hearts and keeps counting levels', () => {
+test('finishing the last level starts a new game and counts the win', () => {
   const n = levels.length;
   const s = nextLevel({ level: n - 1, lap: 0, health: 14, streak: 0, missed: true, peak: 16 }, n);
-  assert.deepEqual(s, { level: 0, lap: 1, health: 14, streak: 0, missed: false, peak: 16 });
-  assert.equal(levelNumber(s, n), n + 1);
-  assert.equal(levelNumber(nextLevel(s, n), n), n + 2);
+  assert.deepEqual(s, { ...newGame(), lap: 1 });
+  assert.equal(nextLevel({ ...s, health: 3 }, n).health, 3);
 });
 
 test('a saved game finds its level again after levels are added', () => {

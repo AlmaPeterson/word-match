@@ -16,15 +16,10 @@ export const newGame = () => ({
 // Saved numbers above this are treated as damaged.
 const SANE_MAX = 9999;
 
-// After the last level the game goes on with the first one again: the hearts stay,
-// the level number keeps counting up, and lap (times finished) goes up by one.
+// After the last level a new game begins. Only lap (times finished) carries over.
 export function nextLevel(state, levelCount) {
-  const last = state.level + 1 >= levelCount;
-  return {
-    ...nextRound(state),
-    level: last ? 0 : state.level + 1,
-    lap: state.lap + (last ? 1 : 0),
-  };
+  if (state.level + 1 >= levelCount) return { ...newGame(), lap: state.lap + 1 };
+  return { ...nextRound(state), level: state.level + 1 };
 }
 // A medal for each third of the levels. finished counts levels done in this lap.
 export function medalFor(finished, levelCount) {
@@ -33,7 +28,6 @@ export function medalFor(finished, levelCount) {
   if (finished === Math.round((levelCount * 2) / 3)) return 'silver';
   return null;
 }
-export const levelNumber = (state, levelCount) => state.lap * levelCount + state.level + 1;
 
 // The count toward a heart starts fresh each round.
 export const nextRound = (state) => ({ ...state, streak: 0, missed: false });

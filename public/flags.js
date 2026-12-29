@@ -2,6 +2,7 @@
 export const flags = {
   colorsLevel: true,
   shapesLevel: true,
+  shapeColors: true,
   animalLevels: true,
   countingLevel: true,
   lettersLevel: true,
@@ -18,6 +19,7 @@ export const flags = {
   dragToConnect: true,
   heartRecord: true,
   medals: true,
+  fireworkGame: true,
   sounds: true,
   confetti: true,
   saveProgress: true,

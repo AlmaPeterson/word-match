@@ -1,15 +1,23 @@
 import { flags } from './flags.js';
 import { playSound, startConfetti, stopConfetti } from './feedback.js';
 import { startOffline } from './offline.js';
+import { drawShop } from './shop.js';
+import { playShow, prepareShow } from './show.js';
+import { earn, finishTurn, restoreSky, short, skyRules, winTurn } from './sky.js';
+import { startSong, stopSong } from './song.js';
 import { levels, lookalikes } from './words.js';
 import {
-  answer, dealLevel, findLevel, levelNumber, medalFor, newGame, nextLevel, nextRound, packPlace, restore, restoreBest, rules, shuffle, unpackPlace,
+  answer, dealLevel, findLevel, medalFor, newGame, nextLevel, nextRound, packPlace, restore, restoreBest, rules, shuffle, unpackPlace,
 } from './game.js';
 
 const $ = (id) => document.getElementById(id);
+// Adding ?test to the address shows test buttons. Nothing is read or saved, so real progress is safe.
+const testing = new URLSearchParams(location.search).has('test');
+if (testing) flags.saveProgress = false;
 const SAVE_KEY = 'word-match-v1';
 const PLACE_KEY = 'word-match-place';
 const BEST_KEY = 'word-match-best-2';
+const SKY_KEY = 'word-match-sky'; // coins, upgrades and gold medals, kept when a game ends
 const OLD_BEST_KEY = 'word-match-best'; // records from when games started with 5 hearts
 const SCORING = 2; // go up by one, with a new BEST_KEY, whenever old hearts stop being comparable
 
@@ -22,6 +30,7 @@ let done = []; // words matched in this round
 let best = rules.startHealth; // most hearts ever reached on this iPad
 let beatBest = false; // did this game set the record?
 let counts = true; // false for a game saved under older scoring: it plays on, but sets no record
+let sky = restoreSky(null);
 let timer = null;
 let drag = null; // { choice, id, x, y, moved, target }
 let ignoreClicksUntil = 0;
@@ -44,6 +53,13 @@ function load() {
   } catch { return null; }
 }
 
+// Without saving, the game in memory simply goes on.
+function loadGame() {
+  if (!flags.saveProgress) return;
+  state = load() || newGame();
+  beatBest = loadBeatBest();
+  counts = loadCounts();
+}
 function loadPlace() {
   if (!flags.saveProgress) return null;
   try { return unpackPlace(localStorage.getItem(PLACE_KEY), levels[state.level].items); } catch { return null; }
@@ -55,14 +71,24 @@ function loadCounts() {
   try { return JSON.parse(localStorage.getItem(SAVE_KEY)).scoring === SCORING; } catch { return true; }
 }
 function loadBest() {
+  if (testing) return;
   try { localStorage.removeItem(OLD_BEST_KEY); best = restoreBest(localStorage.getItem(BEST_KEY)); } catch { /* keep the one in memory */ }
+}
+function loadSky() {
+  if (!flags.saveProgress) return;
+  try { sky = restoreSky(localStorage.getItem(SKY_KEY)); } catch { /* keep the one in memory */ }
+}
+function saveSky(next) {
+  sky = next;
+  if (!flags.saveProgress) return;
+  try { localStorage.setItem(SKY_KEY, JSON.stringify(sky)); } catch { /* play on without saving */ }
 }
 function checkBest() {
   if (!counts || state.peak <= best) return false;
   const first = !beatBest;
   best = state.peak;
   beatBest = true;
-  try { localStorage.setItem(BEST_KEY, String(best)); } catch { /* play on without saving */ }
+  if (!testing) try { localStorage.setItem(BEST_KEY, String(best)); } catch { /* play on without saving */ }
   return first;
 }
 function heartReport(peak) {
@@ -77,12 +103,21 @@ function showHome() {
   const saved = load();
   const started = saved && (saved.level > 0 || saved.lap > 0 || saved.health !== rules.startHealth || saved.streak > 0 || saved.peak > rules.startHealth || hasMatches());
   $('continue').hidden = !started;
-  $('continue').textContent = started ? `Keep going: Level ${levelNumber(saved, levels.length)}` : '';
+  $('continue').textContent = started ? `Keep going: Level ${saved.level + 1}` : '';
   $('new').textContent = started ? 'Start over' : 'Play';
-  $('record').hidden = !flags.heartRecord || best <= rules.startHealth;
-  $('record').textContent = `Most hearts: ${best}`;
-  $('home').hidden = false;
-  $('play').hidden = true;
+  const records = [];
+  if (flags.heartRecord && best > rules.startHealth) records.push(`Most hearts: ${best}`);
+  if (flags.fireworkGame && sky.golds) records.push(`Gold medals: ${sky.golds}`);
+  $('record').hidden = !records.length;
+  $('record').textContent = records.join(' · ');
+  $('to-shop').hidden = !flags.fireworkGame || !(sky.coins || sky.golds);
+  $('to-shop').textContent = sky.turns ? 'Your fireworks are ready!' : `Firework shop: ${short(sky.coins)} ${sky.coins === 1 ? 'coin' : 'coins'}`;
+  $('to-shop').classList.toggle('ready', sky.turns > 0);
+  show('home');
+}
+
+function show(name) {
+  for (const id of ['home', 'play', 'shop', 'show']) $(id).hidden = id !== name;
 }
 
 function hasMatches() {
@@ -96,8 +131,7 @@ function startLevel(place = null) {
   rounds = place ? place.rounds : dealLevel(levels[state.level].items, lookalikes);
   round = place ? place.round : 0;
   done = place ? place.done : [];
-  $('home').hidden = true;
-  $('play').hidden = false;
+  show('play');
   save();
   drawHealth();
   startRound();
@@ -118,9 +152,12 @@ function startRound() {
   endDrag();
   selected = null;
   pairs = [];
-  $('title').textContent = `${medalsWon()}Level ${levelNumber(state, levels.length)}: ${levels[state.level].name}`;
+  $('title').textContent = `${medalsWon()}Level ${state.level + 1}: ${levels[state.level].name}`;
   say(levels[state.level].hint || 'Tap or drag a word to its picture');
   fill('words', rounds[round], (tile, item) => { tile.textContent = item.label || item.word; });
+  // Five colors spread around the wheel, dealt at random, so a shape's color is never a clue.
+  const turn = Math.random() * 360;
+  const hues = shuffle([0, 72, 144, 216, 288]).map((h) => Math.round(h + turn) % 360);
   fill('pictures', rounds[round], (tile, item) => {
     tile.setAttribute('aria-label', `Picture: ${item.word}`);
     let pic;
@@ -133,6 +170,7 @@ function startRound() {
       pic.src = `art/${item.art}.svg`;
       pic.alt = '';
       pic.draggable = false;
+      if (levels[state.level].mixColors) pic.style.filter = `hue-rotate(${hues.pop()}deg)`;
     }
     tile.append(pic);
   });
@@ -198,7 +236,10 @@ function connect(a, b) {
   const { peak } = state;
   const result = answer(state, correct);
   state = result.state;
-  if (correct) done.push(a.item.word);
+  if (correct) {
+    done.push(a.item.word);
+    if (flags.fireworkGame) saveSky(earn(sky, skyRules.coinPerAnswer));
+  }
   const newRecord = checkBest();
   playSound(result.event === 'heart' ? 'heart' : correct ? 'right' : 'wrong');
 
@@ -242,23 +283,59 @@ function finishRound() {
   }
   startConfetti();
   playSound('tada');
-  const finished = levelNumber(state, levels.length);
+  const finished = state.level + 1;
   const wonAll = state.level + 1 === levels.length;
   const medal = flags.medals && medalFor(state.level + 1, levels.length);
   const picture = medal ? `medal-${medal}` : '';
+  const { health, peak } = state;
+  const report = wonAll ? heartReport(peak) : '';
   state = nextLevel(state, levels.length);
+  if (wonAll) { beatBest = false; counts = true; }
   rounds = dealLevel(levels[state.level].items, lookalikes);
   round = 0;
   done = [];
   save();
   const play = () => startLevel(loadPlace());
   if (wonAll) {
-    const hearts = `${state.health} ${state.health === 1 ? 'heart' : 'hearts'}`;
-    return showOverlay(medal ? 'You won the gold medal!' : 'You did it!', `You finished all ${levels.length} levels with ${hearts}! Keep your hearts and see how many more you can get.`, `Go to Level ${finished + 1}`, play, picture);
+    const hearts = `${health} ${health === 1 ? 'heart' : 'hearts'}`;
+    const text = `You finished all ${levels.length} levels with ${hearts}! ${report}`;
+    const title = medal ? 'You won the gold medal!' : 'You did it!';
+    if (!flags.fireworkGame) return showOverlay(title, text, 'Play again', play, picture);
+    saveSky(winTurn(sky));
+    prepareShow();
+    startSong(1.6); // after the trumpets
+    return showOverlay(title, `${text} Now you get to shoot fireworks!`, 'Go to the fireworks', () => openShop(), picture);
   }
-  const next = `Next: ${levels[state.level].name}`;
+  const next = `Next: ${levels[state.level].name}.${flags.fireworkGame ? ` You have ${short(sky.coins)} firework coins.` : ''}`;
   if (medal) return showOverlay(`You won the ${medal} medal!`, `Level ${finished} done! ${next}`, 'Next level', play, picture);
   showOverlay(`Level ${finished} done!`, next, 'Next level', play);
+}
+
+// ---- fireworks ----
+function openShop(result = '') {
+  prepareShow();
+  show('shop');
+  $('shop-result').textContent = result || (sky.turns ? 'Spend your coins, then start the show!' : `Finish all ${levels.length} levels to shoot fireworks. Every right answer earns a coin.`);
+  $('shop-play').hidden = !sky.turns;
+  if (result) loadGame(); // the app may have been closed since the win
+  $('shop-home').textContent = !result ? 'Home' : state.level ? `Keep going: Level ${state.level + 1}` : 'Play again from Level 1';
+  $('shop-home').onclick = () => {
+    stopSong();
+    if (result) startLevel(loadPlace());
+    else showHome();
+  };
+  drawShop(sky, saveSky);
+  $('shop').scrollTop = 0;
+}
+
+function startShow() {
+  show('show');
+  startSong();
+  playShow(sky, ({ coins, hits }) => {
+    const record = coins > sky.best && sky.best > 0;
+    saveSky(finishTurn(sky, coins));
+    openShop(`You hit ${hits} things and earned ${short(coins)} coins!${record ? ' That is a new best!' : ''} What will you buy?`);
+  });
 }
 
 // ---- dragging ----
@@ -360,18 +437,37 @@ function showOverlay(title, text, button, next, picture = '') {
 
 // ---- start ----
 $('new').addEventListener('click', () => { state = newGame(); beatBest = false; counts = true; startLevel(); });
-$('continue').addEventListener('click', () => {
-  state = load() || newGame();
-  beatBest = flags.saveProgress && loadBeatBest();
-  counts = !flags.saveProgress || loadCounts();
-  startLevel(loadPlace());
-});
+$('continue').addEventListener('click', () => { loadGame(); startLevel(loadPlace()); });
 $('quit').addEventListener('click', showHome);
+$('to-shop').addEventListener('click', () => openShop());
+$('shop-play').addEventListener('click', startShow);
 window.addEventListener('resize', () => drawLines());
 window.addEventListener('pointermove', moveDrag);
 window.addEventListener('pointerup', dropDrag);
 window.addEventListener('pointercancel', (event) => { if (drag?.id === event.pointerId) endDrag(); });
 loadBest();
+loadSky();
 showHome();
+if (testing) {
+  $('test').hidden = false;
+  $('test-skip').addEventListener('click', () => {
+    if ($('play').hidden || !$('overlay').hidden) return;
+    clearTimeout(timer);
+    endDrag();
+    round = rounds.length - 1;
+    finishRound();
+  });
+  $('test-fireworks').addEventListener('click', () => {
+    if (!$('overlay').hidden || !$('show').hidden) return;
+    clearTimeout(timer);
+    sky.turns = 1;
+    openShop();
+  });
+  $('test-coins').addEventListener('click', () => {
+    saveSky(earn(sky, 1000));
+    if (!$('shop').hidden) drawShop(sky, saveSky);
+    if (!$('home').hidden) showHome();
+  });
+}
 
 startOffline($('offline'), $('update'));

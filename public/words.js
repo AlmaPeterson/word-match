@@ -66,6 +66,7 @@ export const levels = [
   },
   flags.shapesLevel && {
     name: 'Shapes',
+    mixColors: flags.shapeColors,
     items: drawn('shape', 'circle oval square rectangle diamond triangle star heart cross arrow moon pentagon hexagon octagon'),
   },
   flags.animalLevels && {

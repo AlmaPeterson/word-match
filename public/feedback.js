@@ -31,6 +31,12 @@ function wakeAudio() {
 }
 for (const type of ['touchend', 'click', 'keydown']) window.addEventListener(type, wakeAudio, true);
 
+// For other sounds made in code. Null when sound is off or not allowed yet.
+export function getAudio() {
+  wakeAudio();
+  return flags.sounds ? audio : null;
+}
+
 export function playSound(name) {
   wakeAudio();
   if (!flags.sounds || !audio) return;
