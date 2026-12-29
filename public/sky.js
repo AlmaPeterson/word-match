@@ -3,7 +3,7 @@ export const skyRules = {
   seconds: 60, climbSeconds: 30, coinPerAnswer: 1, doubleSeconds: 5,
   // How hard it is to hit things:
   flight: 0.5, // seconds a firework takes to arrive, so you must aim ahead
-  pace: 1.6, // how fast everything moves
+  pace: 1.9, // how fast everything moves
   rush: 0.5, // how much faster by the end of the minute
   climb: 0.06, // how much faster in each higher zone, up to 10 zones
 };
@@ -31,7 +31,7 @@ const zones = [
   { name: 'Over the town', has: ['balloon', 'balloon', 'kite'] },
   { name: 'Up with the birds', has: ['bird', 'bird', 'kite', 'balloon'] },
   { name: 'In the clouds', has: ['cloud', 'cloud', 'plane', 'bird'] },
-  { name: 'Where planes fly', has: ['plane', 'helicopter', 'cloud'] },
+  { name: 'Where airplanes fly', has: ['plane', 'helicopter', 'cloud'] },
   { name: 'The edge of space', has: ['rocket', 'satellite', 'star'] },
   { name: 'The Moon', has: ['moon', 'rocket', 'ufo', 'star', 'star'] },
   { name: 'The planets', has: ['planet', 'planet', 'comet', 'satellite', 'ufo'] },
@@ -46,10 +46,10 @@ export const hitsFor = (kind, zone) => Math.ceil(things[kind].hits * 1.2 ** Math
 
 const SIZE_TOP = 25; // bursts would fill the screen after this
 export const upgrades = {
-  strength: { name: 'Strength', price: 15, grows: 1.35 },
-  height: { name: 'Height', price: 30, grows: 1.5 },
-  reload: { name: 'Faster reload', price: 20, grows: 1.4 },
-  size: { name: 'Bigger bursts', price: 20, grows: 1.45, top: SIZE_TOP },
+  strength: { price: 15, grows: 1.35 },
+  height: { price: 30, grows: 1.5 },
+  reload: { price: 20, grows: 1.4 },
+  size: { price: 20, grows: 1.45, top: SIZE_TOP },
 };
 export const upgradePrice = (key, level) => Math.round(upgrades[key].price * upgrades[key].grows ** level);
 

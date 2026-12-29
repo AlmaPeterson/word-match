@@ -10,4 +10,10 @@
 
 **Made harder, same day** (the owner found everything too easy to hit): smaller first bursts, targets about twice as fast and changing speed, and rockets take half a second to arrive, so you must aim ahead. A ring marks where each shot will burst. Numbers: `skyRules` in `sky.js`.
 
-**Song:** the owner asked for the end of Tchaikovsky's 1812 Overture. The music (1880) is public domain, but recordings such as the Boston Pops' are not, so the game plays our own arrangement made in code. The theme was checked against two published versions.
+**Song:** the owner asked for the end of Tchaikovsky's 1812 Overture. The music (1880) is public domain, but recordings such as the Boston Pops' are not, so we made our own. The theme was checked against two published versions.
+
+**Same day:** a firework explodes on the first thing in its path, so a clear path matters.
+
+**Later the same day:**
+- The song is now a recording (`public/audio/finale.mp3`, 1 MB, saved for offline) of our own rock-orchestra version, performed by `scripts/make_song.py` with free sampled instruments. Notes made live in the browser sounded like an old video game. It starts at the first tap, so its last chord lands with the finale.
+- For children who found it hard to follow: a moving demo before the first tap, upgrades with pictures and plain words instead of numbers, "Need 5 more" on what they cannot afford, and a "Good pick!" tag.

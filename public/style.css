@@ -73,12 +73,18 @@ header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; fon
 #shop-list { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
 .card { background: #fff; color: #17324d; border-radius: 18px; padding: 10px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.card { position: relative; }
+.card.pick { box-shadow: inset 0 0 0 4px #17803d; }
+.card .tag { position: absolute; top: -5px; left: 50%; transform: translateX(-50%); white-space: nowrap; background: #17603a; color: #fff; font-size: 13px; padding: 2px 8px; border-radius: 10px; }
+.card .mark { height: 56px; font-size: 42px; line-height: 56px; display: flex; justify-content: center; }
+.card .mark canvas { width: 40px; height: 40px; border-radius: 12px; margin: 8px 1px; background: #16245c; }
+.card .level { flex: none; font-size: 15px; color: #4d6172; }
 .card.using { box-shadow: inset 0 0 0 5px #ffd027; }
 .card h3 { font-size: 20px; margin: 0; }
 .card p { font-size: 17px; margin: 0; flex: 1; }
 .card canvas { width: 90px; height: 90px; border-radius: 14px; }
 .card .have { font-weight: bold; color: #17603a; flex: none; min-height: 48px; line-height: 48px; }
-.buy { font-size: 19px; min-height: 48px; padding: 4px 14px; background: #17603a; border-color: #17603a; color: #fff; }
+.buy { font-size: 18px; min-height: 48px; padding: 4px 10px; white-space: nowrap; background: #17603a; border-color: #17603a; color: #fff; }
 .buy:disabled { background: #e6ecf1; border-color: #c3d0da; color: #4d6172; cursor: default; }
 #shop-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 #shop-home { font-size: 24px; padding: 10px 28px; color: #17324d; }

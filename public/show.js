@@ -74,8 +74,8 @@ function skyColor(zone) {
 
 export const prepareShow = loadSprites;
 
-// Plays one turn. Calls onDone with the coins earned and how many things were hit.
-export function playShow(sky, onDone) {
+// Plays one turn. The minute and onBegin wait for the first tap. Calls onDone with the coins earned and how many things were hit.
+export function playShow(sky, onDone, onBegin = () => {}) {
   loadSprites();
   const canvas = $('sky');
   const pen = canvas.getContext('2d');
@@ -84,7 +84,7 @@ export function playShow(sky, onDone) {
   const shots = shotsAt(sky.up.reload);
   let width, height, unit, scale;
   let flying = [], rockets = [], sparks = [], glows = [], words = [];
-  let clock = 0, last = null, frame = 0, begun = false, nextThing = 0, nextDouble = 9, doubleUntil = 0;
+  let clock = 0, last = null, frame = 0, begun = false, nextThing = 0.01, nextDouble = 9, doubleUntil = 0;
   let ready = 0, finger = null, waiting = false, finaleShot = 0, zone = -1;
   let coins = 0, hits = 0, most = calm.matches ? 160 : 600, slow = 0, sharpest = 1.5;
   const stars = Array.from({ length: 90 }, () => [Math.random(), Math.random(), between(0.6, 2.2)]);
@@ -176,20 +176,24 @@ export function playShow(sky, onDone) {
   // Where a thing will be when a firework gets there.
   const ahead = (f) => ({ x: f.x + f.vx * pace(f) * FLIGHT, y: f.y + f.vy * pace(f) * FLIGHT });
 
+  // Where a firework is on its way up: t goes from 0 to 1.
+  const pathOf = (r, t) => { const e = 1 - (1 - t) ** 2; return [r.from + (r.x - r.from) * e, height + (r.y - height) * e]; };
+
   function update(dt) {
     if (begun) clock += dt;
+    else lesson += dt;
     const left = skyRules.seconds - clock;
     const here = Math.floor(altitude() + 0.0001);
     if (here !== zone) { zone = here; $('sky-zone').textContent = zoneAt(zone).name; }
     $('sky-time').textContent = left > 0 ? Math.ceil(left) : 'Finale!';
     ready -= dt;
     if (left > 0) {
-      nextThing -= dt;
-      if (nextThing <= 0 && flying.length < 11) { addThing(); nextThing = between(0.45, 0.85); }
+      if (begun) nextThing -= dt;
+      if (!begun && waiting) { begun = true; waiting = false; finger = null; onBegin(); }
+      if (nextThing <= 0 && flying.length < 11) { addThing(); nextThing = clock < 1 ? 0.2 : between(0.45, 0.85); }
       if (clock > nextDouble) { addDouble(); nextDouble = clock + between(11, 16); }
       if ((finger || waiting) && ready <= 0) {
         const { x, y } = finger || waiting;
-        begun = true;
         launch(x, y);
         ready = reload;
         waiting = false;
@@ -205,8 +209,21 @@ export function playShow(sky, onDone) {
       }
       if (left < -FINALE) return finish();
     }
-    for (const r of rockets) { r.age += dt; if (r.age >= FLIGHT) burst(r); }
-    rockets = rockets.filter((r) => r.age < FLIGHT);
+    for (const r of rockets) {
+      const before = r.age;
+      r.age += dt;
+      // Anything in the way sets it off early. Look a few times per frame, because it moves fast.
+      for (let i = 1; i <= 4 && !r.done; i++) {
+        const age = Math.min(FLIGHT, before + dt * i / 4);
+        if (age < 0) continue;
+        const [x, y] = pathOf(r, age / FLIGHT);
+        if (age >= FLIGHT || flying.some((f) => !f.gone && Math.hypot(f.x - x, f.y - y) < f.size * 0.27)) {
+          r.done = true;
+          burst({ x, y, firework: r.firework });
+        }
+      }
+    }
+    rockets = rockets.filter((r) => !r.done);
     for (const f of flying) {
       f.age += dt;
       f.shake = Math.max(0, (f.shake || 0) - dt);
@@ -236,6 +253,63 @@ export function playShow(sky, onDone) {
     for (const w of words) w.age += dt;
     words = words.filter((w) => w.age < (w.big ? 1.4 : 0.9));
     return true;
+  }
+
+  // Before the first tap: a moving picture of how to play.
+  let lesson = 0;
+  function drawLesson() {
+    const say = (text, y, size, color = '#fff') => {
+      pen.font = `bold ${size}px "Chalkboard SE", "Comic Neue", sans-serif`;
+      pen.fillStyle = color;
+      pen.fillText(text, width / 2, y);
+    };
+    const put = (kind, x, y, size) => { const image = sprite(kind); if (image) pen.drawImage(image, x - size / 2, y - size / 2, size, size); };
+    const big = Math.min(44, width / 13, height / 9);
+    const t = lesson % 3.4; // a kite flies in, a finger taps ahead of it, and they meet
+    const size = Math.min(110, height * 0.2);
+    const y = height * 0.47, speed = width * 0.27, tap = 1, meet = tap + FLIGHT + 0.25;
+    const target = { x: width * 0.56, y };
+    const kite = target.x - speed * (meet - t);
+    pen.textAlign = 'center';
+    say('Tap in front of things!', height * 0.22, big, '#ffd027');
+    if (t < meet) put('kite', kite, y, size);
+    if (t > tap - 0.35 && t < meet) {
+      pen.strokeStyle = '#fff';
+      pen.lineWidth = 4;
+      pen.beginPath(); pen.arc(target.x, target.y, size * 0.3, 0, 7); pen.stroke();
+      pen.font = `${size * 0.6}px sans-serif`;
+      pen.fillText('👆', target.x, target.y + size * (t < tap ? 0.85 : 0.72));
+    }
+    if (t > tap && t < meet) {
+      const [x, h] = pathOf({ from: width / 2, ...target }, (t - tap) / (meet - tap));
+      const [x0, h0] = pathOf({ from: width / 2, ...target }, Math.max(0, (t - tap) / (meet - tap) - 0.2));
+      pen.strokeStyle = '#ffe9a8';
+      pen.beginPath(); pen.moveTo(x0, h0); pen.lineTo(x, h); pen.stroke();
+    }
+    if (t >= meet && t < meet + 1) {
+      const age = t - meet;
+      pen.globalAlpha = 1 - age;
+      pen.strokeStyle = '#ffd027';
+      pen.lineWidth = 5;
+      for (let i = 0; i < 18; i++) {
+        const a = i * Math.PI / 9, r = size * (0.25 + age * 0.9);
+        pen.beginPath(); pen.moveTo(target.x + Math.cos(a) * r * 0.7, y + Math.sin(a) * r * 0.7); pen.lineTo(target.x + Math.cos(a) * r, y + Math.sin(a) * r); pen.stroke();
+      }
+      pen.font = `bold ${big}px "Chalkboard SE", "Comic Neue", sans-serif`;
+      pen.fillStyle = '#fff';
+      pen.fillText('+2', target.x, y + big / 3);
+      pen.globalAlpha = 1;
+    }
+    const small = Math.min(26, width / 22, height / 19);
+    const line = height * 0.7;
+    say('Catch the gold star for double coins', line, small);
+    put('double', width / 2 - pen.measureText('Catch the gold star for double coins').width / 2 - small * 0.8, line - small * 0.35, small * 1.5);
+    say('Big things need more hits', line + small * 1.5, small);
+    pen.font = `bold ${big * 0.8}px "Chalkboard SE", "Comic Neue", sans-serif`;
+    const half = pen.measureText('Tap to start').width / 2 + big * 0.6;
+    pen.fillStyle = '#17603a';
+    pen.fillRect(width / 2 - half, height * 0.92 - big * 0.9, half * 2, big * 1.3);
+    say('Tap to start', height * 0.92, big * 0.8);
   }
 
   function draw() {
@@ -288,7 +362,6 @@ export function playShow(sky, onDone) {
     pen.lineWidth = 3;
     for (const r of rockets) {
       if (r.age < 0) continue;
-      const at = (t) => { const e = 1 - (1 - t) ** 2; return [r.from + (r.x - r.from) * e, height + (r.y - height) * e]; };
       const t = r.age / FLIGHT;
       // Where it will burst
       pen.lineWidth = 2;
@@ -296,7 +369,7 @@ export function playShow(sky, onDone) {
       pen.beginPath(); pen.arc(r.x, r.y, 12, 0, 7); pen.stroke();
       pen.lineWidth = 3;
       pen.strokeStyle = '#ffe9a8';
-      pen.beginPath(); pen.moveTo(...at(Math.max(0, t - 0.16))); pen.lineTo(...at(t)); pen.stroke();
+      pen.beginPath(); pen.moveTo(...pathOf(r, Math.max(0, t - 0.16))); pen.lineTo(...pathOf(r, t)); pen.stroke();
     }
     for (const g of glows) {
       const r = g.reach * (0.35 + g.age * 2);
@@ -325,13 +398,7 @@ export function playShow(sky, onDone) {
       pen.fillStyle = w.big ? '#ffd027' : '#fff'; pen.fillText(w.text, x, y);
     }
     pen.globalAlpha = 1;
-    if (!begun) {
-      pen.font = `bold ${Math.min(44, width / 13)}px "Chalkboard SE", "Comic Neue", sans-serif`;
-      pen.fillStyle = '#fff';
-      pen.fillText('Tap the sky to shoot!', width / 2, height * 0.45);
-      pen.font = `${Math.min(26, width / 20)}px "Chalkboard SE", "Comic Neue", sans-serif`;
-      pen.fillText('Aim ahead of things that move', width / 2, height * 0.45 + 42);
-    }
+    if (!begun) return drawLesson();
     // Reload bar
     const w = Math.min(220, width * 0.4);
     pen.fillStyle = 'rgba(0,0,0,.45)';

@@ -135,10 +135,10 @@ test('all four seasons are in every Seasons game', () => {
   }
 });
 
-test('medals come after levels 6, 11 and 17', () => {
-  assert.equal(levels.length, 17);
-  const won = Array.from({ length: 17 }, (_, i) => [i + 1, medalFor(i + 1, 17)]).filter(([, m]) => m);
-  assert.deepEqual(won, [[6, 'bronze'], [11, 'silver'], [17, 'gold']]);
+test('medals come after levels 5, 11 and 16', () => {
+  assert.equal(levels.length, 16);
+  const won = Array.from({ length: 16 }, (_, i) => [i + 1, medalFor(i + 1, 16)]).filter(([, m]) => m);
+  assert.deepEqual(won, [[5, 'bronze'], [11, 'silver'], [16, 'gold']]);
   for (const medal of ['bronze', 'silver', 'gold']) {
     assert.ok(existsSync(new URL(`../public/art/medal-${medal}.svg`, import.meta.url)));
     assert.equal(levels.filter((_, i) => medalFor(i + 1, levels.length) === medal).length, 1);
@@ -149,4 +149,20 @@ test('a game saved on a removed level moves to the last level and keeps its hear
   const s = restore('{"level":20,"lap":1,"health":12,"streak":0,"peak":15}', levels.length);
   assert.equal(s.level, levels.length - 1);
   assert.equal(s.health, 12);
+});
+
+test('children see whole words, not letters or shortened words', () => {
+  for (const { name, items } of levels) {
+    for (const item of items) {
+      assert.ok(!item.label, `${name}: ${item.word}`);
+      assert.ok(name === 'Counting' || item.word.length > 1, name);
+      assert.ok(!['burger', 'plane'].includes(item.word), item.word);
+    }
+  }
+});
+
+test('after a level is removed, a saved game is found by its words', () => {
+  const food = levels.findIndex((l) => l.name === 'Food');
+  const place = packPlace(dealLevel(levels[food].items, lookalikes), 0, []);
+  assert.equal(findLevel(place, levels, food + 1), food);
 });

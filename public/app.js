@@ -4,7 +4,7 @@ import { startOffline } from './offline.js';
 import { drawShop } from './shop.js';
 import { playShow, prepareShow } from './show.js';
 import { earn, finishTurn, restoreSky, short, skyRules, winTurn } from './sky.js';
-import { startSong, stopSong } from './song.js';
+import { coin, loadSong, startSong, stopSong } from './song.js';
 import { levels, lookalikes } from './words.js';
 import {
   answer, dealLevel, findLevel, medalFor, newGame, nextLevel, nextRound, packPlace, restore, restoreBest, rules, shuffle, unpackPlace,
@@ -303,7 +303,7 @@ function finishRound() {
     if (!flags.fireworkGame) return showOverlay(title, text, 'Play again', play, picture);
     saveSky(winTurn(sky));
     prepareShow();
-    startSong(1.6); // after the trumpets
+    startSong({ delay: 1.6, loop: true }); // after the trumpets
     return showOverlay(title, `${text} Now you get to shoot fireworks!`, 'Go to the fireworks', () => openShop(), picture);
   }
   const next = `Next: ${levels[state.level].name}.${flags.fireworkGame ? ` You have ${short(sky.coins)} firework coins.` : ''}`;
@@ -314,8 +314,9 @@ function finishRound() {
 // ---- fireworks ----
 function openShop(result = '') {
   prepareShow();
+  loadSong();
   show('shop');
-  $('shop-result').textContent = result || (sky.turns ? 'Spend your coins, then start the show!' : `Finish all ${levels.length} levels to shoot fireworks. Every right answer earns a coin.`);
+  $('shop-result').textContent = result || (sky.turns ? 'Buy something, then start the fireworks!' : `Every right answer gives you a coin. Finish all ${levels.length} levels to shoot fireworks!`);
   $('shop-play').hidden = !sky.turns;
   if (result) loadGame(); // the app may have been closed since the win
   $('shop-home').textContent = !result ? 'Home' : state.level ? `Keep going: Level ${state.level + 1}` : 'Play again from Level 1';
@@ -324,18 +325,26 @@ function openShop(result = '') {
     if (result) startLevel(loadPlace());
     else showHome();
   };
-  drawShop(sky, saveSky);
-  $('shop').scrollTop = 0;
+  drawShop(sky, bought);
+  $('shop-list').scrollTop = 0;
+}
+
+// message: what the child just got, in plain words.
+function bought(next, message) {
+  saveSky(next);
+  if (!message) return;
+  coin(true);
+  $('shop-result').textContent = message;
 }
 
 function startShow() {
   show('show');
-  startSong();
+  stopSong();
   playShow(sky, ({ coins, hits }) => {
     const record = coins > sky.best && sky.best > 0;
     saveSky(finishTurn(sky, coins));
-    openShop(`You hit ${hits} things and earned ${short(coins)} coins!${record ? ' That is a new best!' : ''} What will you buy?`);
-  });
+    openShop(`You hit ${hits} things and got ${short(coins)} coins!${record ? ' Your best yet!' : ''} Now pick something to buy.`);
+  }, () => startSong());
 }
 
 // ---- dragging ----
@@ -465,7 +474,7 @@ if (testing) {
   });
   $('test-coins').addEventListener('click', () => {
     saveSky(earn(sky, 1000));
-    if (!$('shop').hidden) drawShop(sky, saveSky);
+    if (!$('shop').hidden) drawShop(sky, bought);
     if (!$('home').hidden) showHome();
   });
 }

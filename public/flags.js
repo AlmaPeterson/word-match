@@ -5,7 +5,7 @@ export const flags = {
   shapeColors: true,
   animalLevels: true,
   countingLevel: true,
-  lettersLevel: true,
+  lettersLevel: false,
   foodLevel: true,
   rhymesLevel: false,
   oppositesLevel: false,

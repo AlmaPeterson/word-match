@@ -43,7 +43,7 @@ export const lookalikes = [
   ['fast', 'slow'], ['open', 'closed'], ['full', 'empty'],
   ['hot', 'day'], ['night', 'day'], ['night', 'asleep'],
   ['rocket', 'sun'], ['web', 'sun'], ['nest', 'elephant'], ['cat', 'kangaroo'], ['van', 'cat'],
-  ['burger', 'sandwich', 'bread'],
+  ['hamburger', 'sandwich', 'bread'],
   ['car', 'taxi', 'police car'], ['truck', 'fire truck', 'ambulance'], ['ship', 'sailboat'],
   ['bicycle', 'motorcycle', 'scooter'],
   ['guitar', 'banjo', 'violin'],
@@ -87,7 +87,10 @@ export const levels = [
   },
   flags.vehiclesLevel && {
     name: 'Vehicles',
-    items: pics('car truck bus train plane ship bicycle motorcycle helicopter tractor ambulance fire-truck police-car taxi sailboat scooter'),
+    items: [
+      ...pics('car truck bus train ship bicycle motorcycle helicopter tractor ambulance fire-truck police-car taxi sailboat scooter'),
+      { word: 'airplane', art: 'plane' },
+    ],
   },
   flags.lettersLevel && {
     name: 'First letters',
@@ -101,7 +104,7 @@ export const levels = [
   },
   flags.foodLevel && {
     name: 'Food',
-    items: pics('pizza bread cheese egg cookie corn cake milk lemon sandwich taco pear popcorn burger'),
+    items: [...pics('pizza bread cheese egg cookie corn cake milk lemon sandwich taco pear popcorn'), { word: 'hamburger', art: 'burger' }],
   },
   flags.seasonsLevel && {
     name: 'Seasons',
