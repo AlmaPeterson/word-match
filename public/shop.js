@@ -1,15 +1,14 @@
 // The firework shop: spend coins on upgrades and new fireworks.
 import { paintPreview } from './show.js';
-import { buyFirework, buyUpgrade, fireworkAt, shopSize, short, shotsAt, upgradePrice, upgrades, zoneAt } from './sky.js';
+import { buyFirework, buyUpgrade, fireworkAt, shopSize, short, upgradePrice, upgrades, zoneAt } from './sky.js';
 import { sprite } from './sprites.js';
 
 const $ = (id) => document.getElementById(id);
 // What each upgrade does, in words a child can use.
 const about = {
-  strength: { mark: '💪', name: 'More power', does: () => 'Big things need fewer hits', got: () => 'Your fireworks are stronger now!' },
-  height: { mark: '🚀', name: 'Fly higher', does: (n) => `Next stop: ${zoneAt(n + 1).name}`, got: (n) => `You can reach a new place: ${zoneAt(n + 1).name}!` },
-  reload: { mark: '⚡', name: 'Shoot faster', does: (n) => (shotsAt(n + 1) > shotsAt(n) ? 'One more firework every time!' : 'Less waiting for the next shot'), got: () => 'You can shoot faster now!' },
-  size: { mark: '💥', name: 'Bigger booms', does: () => 'Easier to hit things', got: () => 'Your booms are bigger now!' },
+  strength: { mark: '👆', name: 'Stronger poke', does: () => 'Big things need fewer taps', got: () => 'Your poke is stronger now!' },
+  height: { mark: '🚀', name: 'Go higher', does: (n) => `Next stop: ${zoneAt(n + 1).name}`, got: (n) => `You can reach a new place: ${zoneAt(n + 1).name}!` },
+  size: { mark: '💥', name: 'Bigger explosions', does: () => 'They reach more things', got: () => 'Your explosions are bigger now!' },
 };
 const coinMark = '<span class="coin" aria-hidden="true"></span>';
 

@@ -75,6 +75,7 @@ header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; fon
 #shop-result { font-size: 22px; margin: 0; }
 #shop-list { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+#upgrades { grid-template-columns: repeat(3, 1fr); }
 .card { background: #fff; color: #17324d; border-radius: 18px; padding: 10px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .card { position: relative; }
 .card.pick { box-shadow: inset 0 0 0 4px #17803d; }
@@ -140,6 +141,8 @@ body:has(#test:not([hidden])) .screen { padding-bottom: 56px; }
   #shop-result { font-size: 17px; }
   #shop h2 { font-size: 20px; }
   .cards { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+  #upgrades { grid-template-columns: 1fr 1fr; }
+  #upgrades .card:last-child { grid-column: 1 / -1; }
   .card h3 { font-size: 17px; }
   .card p { font-size: 15px; }
   #shop-home { font-size: 19px; padding: 6px 18px; min-height: 48px; }

@@ -345,7 +345,7 @@ function startShow() {
   playShow(sky, ({ coins, hits }) => {
     const record = coins > sky.best && sky.best > 0;
     saveSky(finishTurn(sky, coins));
-    openShop(`You hit ${hits} things and got ${short(coins)} coins!${record ? ' Your best yet!' : ''} Now pick something to buy.`);
+    openShop(`You blew up ${hits} ${hits === 1 ? 'thing' : 'things'} and got ${short(coins)} coins!${record ? ' Your best yet!' : ''} Now pick something to buy.`);
   }, () => startSong());
 }
 

@@ -1,5 +1,7 @@
 # 012: A minute of fireworks for finishing (2026-12-28)
 
+**Changed by 015:** no more launching, aiming or reload; things explode when tapped.
+
 - **Finishing all 17 levels** plays the end of the 1812 Overture and gives one 60-second firework turn. Then the game starts over at Level 1 with 1 heart. Replaces 007: children now have something to come back for.
 - **Kept on each iPad, even after running out of hearts:** coins, upgrades, fireworks, gold medals and an unused turn.
 - **Coins:** one for each right answer, and more in the show. The shop can be opened any time; the show only after a win.
