@@ -27,7 +27,10 @@ button:focus-visible { outline: 5px solid #17324d; outline-offset: 3px; }
 
 header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; font-size: 22px; }
 #quit { padding: 8px 20px; }
-#title { width: 100%; text-align: center; }
+/* Wide enough that the title and coins always get their own row. */
+#title { flex: 1 1 calc(100% - 130px); text-align: center; }
+#coins { font-size: 24px; font-weight: bold; white-space: nowrap; }
+.flying-coin { position: fixed; z-index: 5; font-size: 34px; font-weight: bold; white-space: nowrap; color: #17324d; background: #fff; border-radius: 1em; padding: 0 .4em; pointer-events: none; }
 /* One row of hearts across the screen. They shrink as more are earned, so up to 40 fit. */
 #health { flex: 1; min-width: 0; height: 36px; display: flex; align-items: center; }
 #health svg { flex: 0 1 36px; min-width: 0; height: 100%; fill: #e0303e; stroke: #b3202c; stroke-width: 2; }
@@ -119,6 +122,9 @@ body:has(#test:not([hidden])) .screen { padding-bottom: 56px; }
   #health { flex-wrap: wrap; align-content: center; height: 44px; }
   #health svg { flex: 0 0 calc(100% / var(--per-row, 11)); max-width: 22px; height: auto; max-height: 22px; }
   #count { font-size: 24px; }
+  #title { flex-basis: 70%; }
+  #coins { font-size: 20px; }
+  .flying-coin { font-size: 22px; }
   #message { font-size: 20px; min-height: 28px; margin: 4px 0; }
   .column { width: 38%; gap: 8px; }
   .tile { font-size: clamp(16px, 5.2vw, 28px); border-width: 3px; border-radius: 14px; }
@@ -146,7 +152,9 @@ body:has(#test:not([hidden])) .screen { padding-bottom: 56px; }
 @media (max-height: 500px) {
   .screen { padding-top: max(4px, env(safe-area-inset-top)); padding-bottom: max(6px, env(safe-area-inset-bottom)); }
   header { flex-wrap: nowrap; font-size: 17px; }
-  #title { order: -1; width: auto; }
+  #title { order: -1; flex: 0 1 auto; }
+  #coins { font-size: 19px; }
+  .flying-coin { font-size: 22px; }
   #quit { order: -2; }
   #quit { padding: 2px 14px; min-height: 44px; border-width: 3px; }
   #health { height: 24px; justify-content: flex-end; }

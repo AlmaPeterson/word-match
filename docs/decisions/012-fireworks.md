@@ -17,3 +17,4 @@
 **Later the same day:**
 - The song is now a recording (`public/audio/finale.mp3`, 1 MB, saved for offline) of our own rock-orchestra version, performed by `scripts/make_song.py` with free sampled instruments. Notes made live in the browser sounded like an old video game. It starts at the first tap, so its last chord lands with the finale.
 - For children who found it hard to follow: a moving demo before the first tap, upgrades with pictures and plain words instead of numbers, "Need 5 more" on what they cannot afford, and a "Good pick!" tag.
+- Coins from right answers are now seen: a counter while matching, a coin that flies to it, and the total after each level.

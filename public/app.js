@@ -134,6 +134,7 @@ function startLevel(place = null) {
   show('play');
   save();
   drawHealth();
+  drawCoins();
   startRound();
 }
 
@@ -270,6 +271,7 @@ function connect(a, b) {
   if (newRecord && flags.heartRecord) say(`${yes} New record: ${best} hearts!`);
   else say(result.event === 'heart' ? `${yes} All ${rules.pairsPerRound} right! You earned a heart!` : yes);
   drawLines(); // after the message, because a long one can move the board
+  flyCoin(a.side === 'pictures' ? a.tile : b.tile);
   if (pairs.length === rules.pairsPerRound) timer = setTimeout(finishRound, 1200);
 }
 
@@ -306,7 +308,7 @@ function finishRound() {
     startSong({ delay: 1.6, loop: true }); // after the trumpets
     return showOverlay(title, `${text} Now you get to shoot fireworks!`, 'Go to the fireworks', () => openShop(), picture);
   }
-  const next = `Next: ${levels[state.level].name}.${flags.fireworkGame ? ` You have ${short(sky.coins)} firework coins.` : ''}`;
+  const next = `Next: ${levels[state.level].name}.${flags.fireworkGame ? ` You earned ${rules.pairsPerRound * rules.roundsPerLevel * skyRules.coinPerAnswer} coins! Now you have ${short(sky.coins)}.` : ''}`;
   if (medal) return showOverlay(`You won the ${medal} medal!`, `Level ${finished} done! ${next}`, 'Next level', play, picture);
   showOverlay(`Level ${finished} done!`, next, 'Next level', play);
 }
@@ -410,6 +412,39 @@ function drawHealth(health = state.health) {
   $('health').innerHTML = heart.repeat(shown);
   $('health').setAttribute('aria-label', `${health} ${health === 1 ? 'heart' : 'hearts'}`);
   $('count').textContent = health;
+}
+
+function drawCoins() {
+  $('coins').hidden = !flags.fireworkGame;
+  $('coin-count').textContent = short(sky.coins);
+  $('coins').setAttribute('aria-label', `${sky.coins} ${sky.coins === 1 ? 'coin' : 'coins'}`);
+}
+
+// A coin flies from the picture to the counter, which goes up when it lands.
+function flyCoin(tile) {
+  if (!flags.fireworkGame) return;
+  if (!tile.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return drawCoins();
+  const from = tile.getBoundingClientRect();
+  const to = $('coins').getBoundingClientRect();
+  const coin = document.createElement('div');
+  coin.className = 'flying-coin';
+  coin.setAttribute('aria-hidden', 'true');
+  coin.innerHTML = `+${skyRules.coinPerAnswer}<span class="coin"></span>`;
+  coin.style.left = `${from.left + from.width / 2}px`;
+  coin.style.top = `${from.top + from.height / 2}px`;
+  document.body.append(coin);
+  const x = to.left + to.width / 2 - from.left - from.width / 2;
+  const y = to.top + to.height / 2 - from.top - from.height / 2;
+  const flight = coin.animate([
+    { transform: 'translate(-50%, -50%) scale(.6)' },
+    { transform: 'translate(-50%, -50%) scale(1.5)', offset: 0.35 },
+    { transform: `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(.7)` },
+  ], { duration: 850, easing: 'ease-in-out' });
+  flight.onfinish = () => {
+    coin.remove();
+    drawCoins();
+    $('coins').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }, { transform: 'scale(1)' }], 250);
+  };
 }
 
 function drawLines(finger) {
