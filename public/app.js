@@ -3,7 +3,7 @@ import { playSound, startConfetti, stopConfetti } from './feedback.js';
 import { startOffline } from './offline.js';
 import { drawShop } from './shop.js';
 import { playShow, prepareShow } from './show.js';
-import { earn, finishTurn, restoreSky, short, skyRules, winTurn } from './sky.js';
+import { answerCoins, earn, finishTurn, restoreSky, short, winTurn } from './sky.js';
 import { coin, loadSong, startSong, stopSong } from './song.js';
 import { levels, lookalikes } from './words.js';
 import {
@@ -239,7 +239,7 @@ function connect(a, b) {
   state = result.state;
   if (correct) {
     done.push(a.item.word);
-    if (flags.fireworkGame) saveSky(earn(sky, skyRules.coinPerAnswer));
+    if (flags.fireworkGame) saveSky(earn(sky, answerCoins(sky.up.answers)));
   }
   const newRecord = checkBest();
   playSound(result.event === 'heart' ? 'heart' : correct ? 'right' : 'wrong');
@@ -308,7 +308,7 @@ function finishRound() {
     startSong({ delay: 1.6, loop: true }); // after the trumpets
     return showOverlay(title, `${text} Now you get to shoot fireworks!`, 'Go to the fireworks', () => openShop(), picture);
   }
-  const next = `Next: ${levels[state.level].name}.${flags.fireworkGame ? ` You earned ${rules.pairsPerRound * rules.roundsPerLevel * skyRules.coinPerAnswer} coins! Now you have ${short(sky.coins)}.` : ''}`;
+  const next = `Next: ${levels[state.level].name}.${flags.fireworkGame ? ` You have ${short(sky.coins)} coins now!` : ''}`;
   if (medal) return showOverlay(`You won the ${medal} medal!`, `Level ${finished} done! ${next}`, 'Next level', play, picture);
   showOverlay(`Level ${finished} done!`, next, 'Next level', play);
 }
@@ -318,7 +318,7 @@ function openShop(result = '') {
   prepareShow();
   loadSong();
   show('shop');
-  $('shop-result').textContent = result || (sky.turns ? 'Buy something, then start the fireworks!' : `Every right answer gives you a coin. Finish all ${levels.length} levels to shoot fireworks!`);
+  $('shop-result').textContent = result || (sky.turns ? 'Buy something, then start the fireworks!' : `Every right answer gives you ${sky.up.answers ? `${short(answerCoins(sky.up.answers))} coins` : 'a coin'}. Finish all ${levels.length} levels to shoot fireworks!`);
   $('shop-play').hidden = !sky.turns;
   if (result) loadGame(); // the app may have been closed since the win
   $('shop-home').textContent = !result ? 'Home' : state.level ? `Keep going: Level ${state.level + 1}` : 'Play again from Level 1';
@@ -429,7 +429,7 @@ function flyCoin(tile) {
   const coin = document.createElement('div');
   coin.className = 'flying-coin';
   coin.setAttribute('aria-hidden', 'true');
-  coin.innerHTML = `+${skyRules.coinPerAnswer}<span class="coin"></span>`;
+  coin.innerHTML = `+${short(answerCoins(sky.up.answers))}<span class="coin"></span>`;
   coin.style.left = `${from.left + from.width / 2}px`;
   coin.style.top = `${from.top + from.height / 2}px`;
   document.body.append(coin);

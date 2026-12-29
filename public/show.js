@@ -100,6 +100,9 @@ export function playShow(sky, onDone, onBegin = () => {}) {
 
   const altitude = () => sky.up.height * Math.min(1, clock / skyRules.climbSeconds);
 
+  // Everything flies in its own way, even in a group: how fast and how far it sways.
+  const ownMoves = () => ({ beat: between(0.7, 1.4), sway: between(0.6, 1.3) });
+
   function addThing() {
     const kind = pick(zoneAt(zone).has);
     const { size, speed } = things[kind];
@@ -115,7 +118,7 @@ export function playShow(sky, onDone, onBegin = () => {}) {
       vx: rises ? 0 : dir * speed * unit * between(0.8, 1.25), vy: rises ? -height * 0.12 : kind === 'comet' ? height * 0.13 : kind === 'rocket' ? -height * 0.05 : 0,
       phase: between(0, 6), hp: hitsFor(kind, zone), full: hitsFor(kind, zone), coins: coinsFor(kind, zone), age: 0, gone: 0,
     };
-    flying.push(thing);
+    flying.push({ ...thing, ...ownMoves() });
     if (size > 0.16 || Math.random() > skyRules.groups) return;
     // Two or three more follow behind, spread out a little.
     const more = Math.random() < 0.5 ? 2 : 3;
@@ -123,7 +126,7 @@ export function playShow(sky, onDone, onBegin = () => {}) {
       const back = big * 1.05 * i, side = big * 0.35 * (i % 2 ? 1 : -1);
       const y1 = rises ? y + back : y + side;
       const balloonLook = kind === 'balloon' ? (look + i) % 6 : look;
-      flying.push({ ...thing, look: balloonLook, x: rises ? thing.x + side : thing.x - dir * back, y: y1, y0: y1 });
+      flying.push({ ...thing, ...ownMoves(), phase: thing.phase + between(-1.5, 1.5), vx: thing.vx * between(0.8, 1.15), vy: thing.vy * between(0.8, 1.15), look: balloonLook, x: rises ? thing.x + side : thing.x - dir * back, y: y1, y0: y1 });
     }
   }
   function addDouble() {
@@ -197,7 +200,7 @@ export function playShow(sky, onDone, onBegin = () => {}) {
     if (left > 0) {
       if (begun) nextThing -= dt;
       if (!begun && taps.length) { begun = true; taps = []; onBegin(); }
-      if (nextThing <= 0 && flying.length < 16) { addThing(); nextThing = clock < 1 ? 0.2 : between(0.35, 0.65); }
+      if (nextThing <= 0 && flying.length < 16) { addThing(); nextThing = clock < 1 ? 0.2 : between(0.285, 0.525); }
       if (clock > nextDouble) { addDouble(); nextDouble = clock + between(11, 16); }
       for (const { x, y } of taps) poke(x, y);
     } else {
@@ -228,10 +231,11 @@ export function playShow(sky, onDone, onBegin = () => {}) {
       f.x += f.vx * dt * hurry * pace(f);
       f.y += f.vy * dt * pace(f);
       if (f.gone && things[f.kind]?.leaves) f.y -= height * 0.5 * f.gone * dt;
-      else if (f.kind === 'kite') f.y = f.y0 + Math.sin(f.age * 2.6 + f.phase) * height * 0.13;
-      else if (f.kind === 'ufo') f.y = f.y0 + Math.sin(f.age * 5 + f.phase) * height * 0.09;
-      else if (f.kind === 'bird') f.y = f.y0 + Math.sin(f.age * 4 + f.phase) * height * 0.04;
-      else if (f.kind === 'balloon') f.x += Math.sin(f.age * 1.5 + f.phase) * unit * 0.02 * dt;
+      else if (f.kind === 'kite') f.y = f.y0 + Math.sin(f.age * 2.6 * f.beat + f.phase) * height * 0.13 * f.sway;
+      else if (f.kind === 'ufo') f.y = f.y0 + Math.sin(f.age * 5 * f.beat + f.phase) * height * 0.09 * f.sway;
+      else if (f.kind === 'bird') f.y = f.y0 + Math.sin(f.age * 4 * f.beat + f.phase) * height * 0.06 * f.sway;
+      else if (f.kind === 'balloon') f.x += Math.sin(f.age * 1.5 * f.beat + f.phase) * unit * 0.12 * f.sway * dt;
+      else if (f.beat && f.size < 0.22 * unit) f.y += Math.sin(f.age * 2 * f.beat + f.phase) * height * 0.07 * f.sway * dt;
     }
     // Only what has passed the far side is dropped; the rest of a group may still be on its way in.
     flying = flying.filter((f) => f.gone < 0.9 && (f.vx >= 0 || f.x > -f.size) && (f.vx <= 0 || f.x < width + f.size)

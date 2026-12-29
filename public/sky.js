@@ -2,7 +2,7 @@
 export const skyRules = {
   seconds: 60, climbSeconds: 30, coinPerAnswer: 1, doubleSeconds: 5,
   // How hard it is to tap things:
-  groups: 0.35, // how often small things arrive as a group, ready for a chain
+  groups: 0.15, // how often small things arrive as a group, ready for a chain
   pace: 1.9, // how fast everything moves
   rush: 0.5, // how much faster by the end of the minute
   climb: 0.06, // how much faster in each higher zone, up to 10 zones
@@ -49,9 +49,11 @@ export const upgrades = {
   strength: { price: 15, grows: 1.35 },
   height: { price: 30, grows: 1.5 },
   size: { price: 20, grows: 1.45, top: SIZE_TOP },
+  answers: { price: 25, grows: 1.5 },
 };
 export const upgradePrice = (key, level) => Math.round(upgrades[key].price * upgrades[key].grows ** level);
 
+export const answerCoins = (level) => skyRules.coinPerAnswer + level; // for each right answer
 export const strengthAt = (level) => Math.round(level + 1.2 ** level);
 export const sizeAt = (level) => 0.1 + 0.2 * (1 - 0.92 ** level); // how far an explosion reaches, as a share of the screen
 // Each thing in a chain is worth more than the one before.
@@ -71,7 +73,7 @@ export const shopSize = (sky) => Math.max(...sky.owned) + 4;
 
 export const newSky = () => ({
   coins: 0, golds: 0, turns: 0, best: 0,
-  up: { strength: 0, height: 0, size: 0 },
+  up: { strength: 0, height: 0, size: 0, answers: 0 },
   owned: [0], using: 0, // a firework number, or 'mix'
 });
 

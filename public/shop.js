@@ -1,6 +1,6 @@
 // The firework shop: spend coins on upgrades and new fireworks.
 import { paintPreview } from './show.js';
-import { buyFirework, buyUpgrade, fireworkAt, shopSize, short, upgradePrice, upgrades, zoneAt } from './sky.js';
+import { answerCoins, buyFirework, buyUpgrade, fireworkAt, shopSize, short, upgradePrice, upgrades, zoneAt } from './sky.js';
 import { sprite } from './sprites.js';
 
 const $ = (id) => document.getElementById(id);
@@ -8,6 +8,7 @@ const $ = (id) => document.getElementById(id);
 const about = {
   strength: { mark: '👆', name: 'Stronger poke', does: () => 'Big things need fewer taps', got: () => 'Your poke is stronger now!' },
   height: { mark: '🚀', name: 'Go higher', does: (n) => `Next stop: ${zoneAt(n + 1).name}`, got: (n) => `You can reach a new place: ${zoneAt(n + 1).name}!` },
+  answers: { name: 'More coins', does: (n) => `Get ${answerCoins(n + 1)} for each right answer`, got: (n) => `Now you get ${answerCoins(n + 1)} coins for each right answer!` },
   size: { mark: '💥', name: 'Bigger explosions', does: () => 'They reach more things', got: () => 'Your explosions are bigger now!' },
 };
 const coinMark = '<span class="coin" aria-hidden="true"></span>';
@@ -53,6 +54,7 @@ export function drawShop(sky, change) {
     const { mark, name, does, got } = about[key];
     const picture = make('div', 'mark', mark);
     picture.setAttribute('aria-hidden', 'true');
+    if (key === 'answers') picture.innerHTML = `+${short(answerCoins(level + 1))}&nbsp;${coinMark}`;
     if (key === 'height') picture.replaceChildren(...[...new Set(zoneAt(level + 1).has)].slice(0, 3).map((kind) => thingPicture(kind, level + 1)));
     card.append(picture, make('h3', '', name), make('p', '', full ? 'As big as they get' : does(level)), make('p', 'level', `Level ${level + 1}`));
     if (key === pick) { card.classList.add('pick'); card.append(make('span', 'tag', 'Good pick!')); }

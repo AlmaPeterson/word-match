@@ -6,4 +6,4 @@
 - **Fireworks** from the shop are now how the explosions look, and still add power.
 - Only one thing is poked per tap, and holding or dragging does nothing, so mashing is not the best way to play.
 - Everything explodes except birds, which fly out of the explosion unhurt.
-- About a third of the time, small things arrive in groups of three or four, so there are chains to set off and bigger explosions pay off.
+- Sometimes (`groups` in `sky.js`, 15%) small things arrive in groups of three or four, so there are chains to set off. It was 35% at first; the owner wanted fewer groups but as many things in the sky, so single things come more often. Everything, even in a group, has its own speed and sway.

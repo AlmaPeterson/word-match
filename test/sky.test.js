@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import {
-  buyFirework, buyUpgrade, chainBonus, coinsFor, earn, finishTurn, fireworkAt, hitsFor, newSky, restoreSky, shopSize, short, sizeAt, strengthAt, things, upgradePrice, upgrades, winTurn, zoneAt,
+  answerCoins, buyFirework, buyUpgrade, chainBonus, coinsFor, earn, finishTurn, fireworkAt, hitsFor, newSky, restoreSky, shopSize, short, sizeAt, strengthAt, things, upgradePrice, upgrades, winTurn, zoneAt,
 } from '../public/sky.js';
 
 test('buying takes the coins and never goes below zero', () => {
@@ -62,13 +62,13 @@ test('saving keeps everything, and damaged parts fall back', () => {
   assert.deepEqual(restoreSky(JSON.stringify(sky)), sky);
   for (const bad of [null, '', '{', '5', 'null', '[]']) assert.deepEqual(restoreSky(bad), newSky());
   const mended = restoreSky('{"coins":-5,"golds":3,"up":{"height":"x","size":999,"strength":4},"owned":[2,2,-1,"a"],"using":7}');
-  assert.deepEqual(mended, { ...newSky(), golds: 3, up: { strength: 4, height: 0, size: 0 }, owned: [0, 2] });
+  assert.deepEqual(mended, { ...newSky(), golds: 3, up: { strength: 4, height: 0, size: 0, answers: 0 }, owned: [0, 2] });
 });
 
 test('coins spent on the old reload upgrade come back once', () => {
   const sky = restoreSky('{"coins":10,"up":{"height":2,"reload":3}}');
   assert.equal(sky.coins, 10 + 20 + 28 + 39);
-  assert.deepEqual(sky.up, { strength: 0, height: 2, size: 0 });
+  assert.deepEqual(sky.up, { strength: 0, height: 2, size: 0, answers: 0 });
   assert.deepEqual(restoreSky(JSON.stringify(sky)), sky);
 });
 
@@ -84,4 +84,9 @@ test('every flying picture exists', () => {
   for (const name of ['kite', 'bird', 'cloud', 'plane', 'helicopter', 'rocket', 'satellite', 'ufo', 'comet']) {
     assert.ok(existsSync(new URL(`../public/art/sky-${name}.svg`, import.meta.url)), name);
   }
+});
+
+test('each More coins upgrade adds one coin per right answer', () => {
+  assert.deepEqual([0, 1, 2, 10].map(answerCoins), [1, 2, 3, 11]);
+  assert.equal(buyUpgrade(earn(newSky(), 25), 'answers').up.answers, 1);
 });
