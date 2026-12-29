@@ -9,7 +9,9 @@ import {
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = 'word-match-v1';
 const PLACE_KEY = 'word-match-place';
-const BEST_KEY = 'word-match-best';
+const BEST_KEY = 'word-match-best-2';
+const OLD_BEST_KEY = 'word-match-best'; // records from when games started with 5 hearts
+const SCORING = 2; // go up by one, with a new BEST_KEY, whenever old hearts stop being comparable
 
 let state = newGame();
 let rounds = [];
@@ -19,6 +21,7 @@ let pairs = []; // connected tiles in this round
 let done = []; // words matched in this round
 let best = rules.startHealth; // most hearts ever reached on this iPad
 let beatBest = false; // did this game set the record?
+let counts = true; // false for a game saved under older scoring: it plays on, but sets no record
 let timer = null;
 let drag = null; // { choice, id, x, y, moved, target }
 let ignoreClicksUntil = 0;
@@ -28,7 +31,7 @@ const choices = new WeakMap(); // tile -> choice
 function save() {
   if (!flags.saveProgress) return;
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...state, beatBest }));
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...state, beatBest, scoring: counts ? SCORING : 1 }));
     localStorage.setItem(PLACE_KEY, packPlace(rounds, round, done));
   } catch { /* play on without saving */ }
 }
@@ -48,11 +51,14 @@ function loadPlace() {
 function loadBeatBest() {
   try { return JSON.parse(localStorage.getItem(SAVE_KEY)).beatBest === true; } catch { return false; }
 }
+function loadCounts() {
+  try { return JSON.parse(localStorage.getItem(SAVE_KEY)).scoring === SCORING; } catch { return true; }
+}
 function loadBest() {
-  try { best = restoreBest(localStorage.getItem(BEST_KEY)); } catch { /* keep the one in memory */ }
+  try { localStorage.removeItem(OLD_BEST_KEY); best = restoreBest(localStorage.getItem(BEST_KEY)); } catch { /* keep the one in memory */ }
 }
 function checkBest() {
-  if (state.peak <= best) return false;
+  if (!counts || state.peak <= best) return false;
   const first = !beatBest;
   best = state.peak;
   beatBest = true;
@@ -60,7 +66,7 @@ function checkBest() {
   return first;
 }
 function heartReport(peak) {
-  if (!flags.heartRecord) return '';
+  if (!flags.heartRecord || !counts) return '';
   return beatBest ? `New record: ${peak} hearts!` : `Your most hearts: ${peak}. Record: ${best}.`;
 }
 
@@ -200,6 +206,7 @@ function connect(a, b) {
     drawHealth(0);
     const report = heartReport(peak);
     beatBest = false;
+    counts = true;
     rounds = dealLevel(levels[0].items, lookalikes);
     round = 0;
     done = [];
@@ -315,7 +322,7 @@ function drawHealth(health = state.health) {
   const shown = Math.min(health, 40);
   $('health').style.setProperty('--per-row', Math.max(11, Math.ceil(shown / 2)));
   $('health').innerHTML = heart.repeat(shown);
-  $('health').setAttribute('aria-label', `${health} hearts`);
+  $('health').setAttribute('aria-label', `${health} ${health === 1 ? 'heart' : 'hearts'}`);
   $('count').textContent = health;
 }
 
@@ -352,10 +359,11 @@ function showOverlay(title, text, button, next, picture = '') {
 }
 
 // ---- start ----
-$('new').addEventListener('click', () => { state = newGame(); beatBest = false; startLevel(); });
+$('new').addEventListener('click', () => { state = newGame(); beatBest = false; counts = true; startLevel(); });
 $('continue').addEventListener('click', () => {
   state = load() || newGame();
   beatBest = flags.saveProgress && loadBeatBest();
+  counts = !flags.saveProgress || loadCounts();
   startLevel(loadPlace());
 });
 $('quit').addEventListener('click', showHome);

@@ -1,6 +1,6 @@
 // Game rules only: no screen code here, so everything can be tested.
 export const rules = {
-  startHealth: 5,
+  startHealth: 1,
   // Same as pairsPerRound, so a heart means a whole round with no mistakes.
   streakForHeart: 5,
   pairsPerRound: 5,
@@ -92,12 +92,13 @@ export function restore(text, levelCount) {
     const s = JSON.parse(text);
     const whole = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
     if (
-      s && whole(s.level, 0, levelCount - 1) && whole(s.health, 1, SANE_MAX) &&
+      s && whole(s.level, 0, SANE_MAX) && whole(s.health, 1, SANE_MAX) &&
       whole(s.streak, 0, rules.streakForHeart)
     ) {
       const peak = whole(s.peak, s.health, SANE_MAX) ? s.peak : Math.max(s.health, rules.startHealth);
       const lap = whole(s.lap, 0, SANE_MAX) ? s.lap : 0;
-      return { level: s.level, lap, health: s.health, streak: s.streak, missed: s.missed === true, peak };
+      // Levels may have been removed since this was saved.
+      return { level: Math.min(s.level, levelCount - 1), lap, health: s.health, streak: s.streak, missed: s.missed === true, peak };
     }
   } catch { /* fall through */ }
   return null;

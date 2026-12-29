@@ -12,7 +12,7 @@ test('all five right in a round adds a heart and restarts the count', () => {
   const events = [];
   for (let i = 0; i < 5; i++) { const r = answer(s, true); s = r.state; events.push(r.event); }
   assert.deepEqual(events, ['right', 'right', 'right', 'right', 'heart']);
-  assert.deepEqual(s, { level: 0, lap: 0, health: 6, streak: 0, missed: false, peak: 6 });
+  assert.deepEqual(s, { level: 0, lap: 0, health: rules.startHealth + 1, streak: 0, missed: false, peak: rules.startHealth + 1 });
 });
 
 test('a wrong answer costs a heart and breaks the streak', () => {
@@ -44,7 +44,7 @@ test('a place in a level survives saving, and bad ones are ignored', () => {
 });
 
 test('a missing or damaged record falls back to the starting hearts', () => {
-  for (const bad of [null, '', 'x', '4', '4.5', '99999']) assert.equal(restoreBest(bad), rules.startHealth);
+  for (const bad of [null, '', 'x', '0', '4.5', '99999']) assert.equal(restoreBest(bad), rules.startHealth);
   assert.equal(restoreBest('17'), 17);
 });
 
@@ -52,7 +52,7 @@ test('one mistake in a round means no heart, even across rounds', () => {
   // The mistake can come at any point, including before the first match.
   let s;
   for (let before = 0; before < 5; before++) {
-    s = newGame();
+    s = { ...newGame(), health: 3 };
     for (let i = 0; i < 5; i++) {
       if (i === before) s = answer(s, false).state;
       const r = answer(s, true);
@@ -93,7 +93,7 @@ for (const level of levels) {
 }
 
 test('damaged or out-of-range saves are ignored', () => {
-  for (const bad of [null, '', '{', '[]', '{"level":99,"health":3,"streak":0}', '{"level":0,"health":0,"streak":0}']) {
+  for (const bad of [null, '', '{', '[]', '{"level":-1,"health":3,"streak":0}', '{"level":0,"health":0,"streak":0}']) {
     assert.equal(restore(bad, levels.length), null);
   }
   assert.deepEqual(restore('{"level":1,"health":8,"streak":2}', levels.length), { level: 1, lap: 0, health: 8, streak: 2, missed: false, peak: 8 });
@@ -136,11 +136,18 @@ test('all four seasons are in every Seasons game', () => {
   }
 });
 
-test('medals come after levels 7, 14 and 21', () => {
-  const won = Array.from({ length: 21 }, (_, i) => [i + 1, medalFor(i + 1, 21)]).filter(([, m]) => m);
-  assert.deepEqual(won, [[7, 'bronze'], [14, 'silver'], [21, 'gold']]);
+test('medals come after levels 6, 11 and 17', () => {
+  assert.equal(levels.length, 17);
+  const won = Array.from({ length: 17 }, (_, i) => [i + 1, medalFor(i + 1, 17)]).filter(([, m]) => m);
+  assert.deepEqual(won, [[6, 'bronze'], [11, 'silver'], [17, 'gold']]);
   for (const medal of ['bronze', 'silver', 'gold']) {
     assert.ok(existsSync(new URL(`../public/art/medal-${medal}.svg`, import.meta.url)));
     assert.equal(levels.filter((_, i) => medalFor(i + 1, levels.length) === medal).length, 1);
   }
+});
+
+test('a game saved on a removed level moves to the last level and keeps its hearts', () => {
+  const s = restore('{"level":20,"lap":1,"health":12,"streak":0,"peak":15}', levels.length);
+  assert.equal(s.level, levels.length - 1);
+  assert.equal(s.health, 12);
 });
