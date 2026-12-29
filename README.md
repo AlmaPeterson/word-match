@@ -35,4 +35,6 @@ For the firework game, `sky.js` has the rules, `show.js` the one-minute show, `s
 `sw.js` saves every file listed in the generated `precache.js`. Tests are in `test/`.
 
 ## Credits
+Song: our own short arrangement of the end of the 1812 Overture by Tchaikovsky (public domain), played by code.
+
 Many pictures are our own: shapes, animals, superheroes, Bible scenes, seasons, some instruments, doors, glasses and apples (`scripts/draw_art.py`). The superhero characters belong to Marvel and DC; this is a free fan-made learning game, not connected to them. Other pictures by [OpenMoji](https://openmoji.org), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The app icon is adapted from OpenMoji under the same license.

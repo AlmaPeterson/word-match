@@ -1,5 +1,12 @@
 // Rules for the firework game: the sky, prices, coins and saving. No screen code here.
-export const skyRules = { seconds: 60, climbSeconds: 30, coinPerAnswer: 1, doubleSeconds: 5 };
+export const skyRules = {
+  seconds: 60, climbSeconds: 30, coinPerAnswer: 1, doubleSeconds: 5,
+  // How hard it is to hit things:
+  flight: 0.5, // seconds a firework takes to arrive, so you must aim ahead
+  pace: 1.6, // how fast everything moves
+  rush: 0.5, // how much faster by the end of the minute
+  climb: 0.06, // how much faster in each higher zone, up to 10 zones
+};
 
 // coins and hits are for the first zone a thing appears in. size is a share of the screen.
 // leaves: flies away when hit instead of popping, so nothing alive or with people in it is hurt.
@@ -47,9 +54,9 @@ export const upgrades = {
 export const upgradePrice = (key, level) => Math.round(upgrades[key].price * upgrades[key].grows ** level);
 
 export const strengthAt = (level) => Math.round(level + 1.2 ** level);
-export const reloadAt = (level) => 0.12 + 0.63 * 0.88 ** level; // seconds
+export const reloadAt = (level) => 0.12 + 0.73 * 0.88 ** level; // seconds
 export const shotsAt = (level) => 1 + Math.floor(level / 10); // every tenth reload adds a firework
-export const sizeAt = (level) => 0.12 + 0.16 * (1 - 0.9 ** level); // share of the screen
+export const sizeAt = (level) => 0.075 + 0.125 * (1 - 0.92 ** level); // share of the screen
 
 const base = ['Classic', 'Ring', 'Star', 'Heart', 'Crackle', 'Willow', 'Rainbow', 'Spiral', 'Saturn', 'Giant'];
 const extra = ['Cosmic', 'Golden', 'Electric', 'Magic', 'Frozen', 'Lava', 'Jungle', 'Royal'];

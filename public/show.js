@@ -8,7 +8,7 @@ const between = (a, b) => a + Math.random() * (b - a);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const facesLeft = ['bird', 'comet'];
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const FLIGHT = 0.32; // seconds from launch to burst
+const FLIGHT = skyRules.flight;
 const FINALE = 3.5;
 
 // Where each spark of a firework goes: [x, y] with 1 as the edge of the burst, and a hue.
@@ -113,7 +113,7 @@ export function playShow(sky, onDone) {
     const rises = kind === 'balloon';
     const y = rises ? height + big * 0.4 : between(0.16, 0.66) * height;
     flying.push({
-      kind, look, dir, size: big, y, y0: y, x: rises ? between(0.1, 0.9) * width : dir > 0 ? -big / 2 : width + big / 2,
+      kind, look, dir, zone, size: big, y, y0: y, x: rises ? between(0.1, 0.9) * width : dir > 0 ? -big / 2 : width + big / 2,
       vx: rises ? 0 : dir * speed * unit * between(0.8, 1.25), vy: rises ? -height * 0.12 : kind === 'comet' ? height * 0.13 : kind === 'rocket' ? -height * 0.05 : 0,
       phase: between(0, 6), hp: hitsFor(kind, zone), full: hitsFor(kind, zone), coins: coinsFor(kind, zone), age: 0, gone: 0,
     });
@@ -143,7 +143,7 @@ export function playShow(sky, onDone) {
     const power = strength + firework.power;
     let caught = 0, won = 0;
     for (const f of flying) {
-      if (f.gone || Math.hypot(f.x - x, f.y - y) > reach + f.size * 0.42) continue;
+      if (f.gone || Math.hypot(f.x - x, f.y - y) > reach + f.size * 0.3) continue;
       f.hp -= power;
       f.shake = 0.25;
       if (f.hp > 0) continue;
@@ -168,6 +168,14 @@ export function playShow(sky, onDone) {
     if (won) { coins += won; coin(caught > 1); $('sky-coins').textContent = short(coins); }
   }
 
+  // Things speed up as the minute goes on, and most change speed as they fly.
+  const pace = (f) => skyRules.pace * (1 + skyRules.rush * Math.min(1, clock / skyRules.seconds))
+    * (1 + skyRules.climb * Math.min(10, f.zone || 0))
+    * (f.size > 0.22 * unit || f.kind === 'double' ? 0.8 : 1 + 0.4 * Math.sin(f.age * 2.3 + f.phase));
+  const onScreen = () => flying.find((f) => !f.gone && f.x > 0 && f.x < width && f.y > 0 && f.y < height);
+  // Where a thing will be when a firework gets there.
+  const ahead = (f) => ({ x: f.x + f.vx * pace(f) * FLIGHT, y: f.y + f.vy * pace(f) * FLIGHT });
+
   function update(dt) {
     if (begun) clock += dt;
     const left = skyRules.seconds - clock;
@@ -190,8 +198,9 @@ export function playShow(sky, onDone) {
       // The finale fires by itself and tries to catch whatever is left.
       finaleShot -= dt;
       if (finaleShot <= 0 && left > -FINALE + 1) {
-        const target = flying.find((f) => !f.gone && f.x > 0 && f.x < width && f.y > 0 && f.y < height);
-        launch(target ? target.x : between(0.1, 0.9) * width, target ? target.y : between(0.12, 0.6) * height);
+        const target = onScreen();
+        const { x, y } = target ? ahead(target) : { x: between(0.1, 0.9) * width, y: between(0.12, 0.6) * height };
+        launch(x, y);
         finaleShot = 0.2;
       }
       if (left < -FINALE) return finish();
@@ -203,13 +212,13 @@ export function playShow(sky, onDone) {
       f.shake = Math.max(0, (f.shake || 0) - dt);
       if (f.gone) f.gone += dt;
       const hurry = f.gone && things[f.kind]?.leaves ? 1 + f.gone * 9 : 1;
-      f.x += f.vx * dt * hurry;
-      f.y += f.vy * dt;
+      f.x += f.vx * dt * hurry * pace(f);
+      f.y += f.vy * dt * pace(f);
       if (f.gone && things[f.kind]?.leaves) f.y -= height * 0.5 * f.gone * dt;
       else if (f.gone && f.kind === 'kite') f.y += height * 0.6 * dt;
-      else if (f.kind === 'kite') f.y = f.y0 + Math.sin(f.age * 2 + f.phase) * height * 0.09;
-      else if (f.kind === 'ufo') f.y = f.y0 + Math.sin(f.age * 5 + f.phase) * height * 0.05;
-      else if (f.kind === 'bird') f.y = f.y0 + Math.sin(f.age * 4 + f.phase) * height * 0.02;
+      else if (f.kind === 'kite') f.y = f.y0 + Math.sin(f.age * 2.6 + f.phase) * height * 0.13;
+      else if (f.kind === 'ufo') f.y = f.y0 + Math.sin(f.age * 5 + f.phase) * height * 0.09;
+      else if (f.kind === 'bird') f.y = f.y0 + Math.sin(f.age * 4 + f.phase) * height * 0.04;
       else if (f.kind === 'balloon') f.x += Math.sin(f.age * 1.5 + f.phase) * unit * 0.02 * dt;
     }
     flying = flying.filter((f) => f.gone < 0.9 && f.x > -f.size && f.x < width + f.size && f.y > -f.size && f.y < height + f.size);
@@ -281,6 +290,11 @@ export function playShow(sky, onDone) {
       if (r.age < 0) continue;
       const at = (t) => { const e = 1 - (1 - t) ** 2; return [r.from + (r.x - r.from) * e, height + (r.y - height) * e]; };
       const t = r.age / FLIGHT;
+      // Where it will burst
+      pen.lineWidth = 2;
+      pen.strokeStyle = 'rgba(255,255,255,.55)';
+      pen.beginPath(); pen.arc(r.x, r.y, 12, 0, 7); pen.stroke();
+      pen.lineWidth = 3;
       pen.strokeStyle = '#ffe9a8';
       pen.beginPath(); pen.moveTo(...at(Math.max(0, t - 0.16))); pen.lineTo(...at(t)); pen.stroke();
     }
@@ -316,7 +330,7 @@ export function playShow(sky, onDone) {
       pen.fillStyle = '#fff';
       pen.fillText('Tap the sky to shoot!', width / 2, height * 0.45);
       pen.font = `${Math.min(26, width / 20)}px "Chalkboard SE", "Comic Neue", sans-serif`;
-      pen.fillText('Hold your finger down to keep shooting', width / 2, height * 0.45 + 42);
+      pen.fillText('Aim ahead of things that move', width / 2, height * 0.45 + 42);
     }
     // Reload bar
     const w = Math.min(220, width * 0.4);
@@ -352,8 +366,8 @@ export function playShow(sky, onDone) {
     keydown: (event) => {
       if (event.key !== ' ' && event.key !== 'Enter') return;
       event.preventDefault();
-      const target = flying.find((f) => !f.gone && f.x > 0 && f.x < width && f.y > 0 && f.y < height);
-      waiting = target ? { x: target.x, y: target.y } : { x: width / 2, y: height * 0.4 };
+      const target = onScreen();
+      waiting = target ? ahead(target) : { x: width / 2, y: height * 0.4 };
     },
   };
   for (const [type, run] of Object.entries(listeners)) canvas.addEventListener(type, run);
